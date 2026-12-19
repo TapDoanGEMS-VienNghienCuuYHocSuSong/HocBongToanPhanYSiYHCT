@@ -4,7 +4,7 @@ window.GEMS_SCHOLARSHIP_CONFIG = {
   programCode: "HB_YSYHCT",
   defaultCohort: "K04",
   // Dan URL Web App Apps Script sau khi Deploy tai day:
-  apiUrl: "https://script.google.com/macros/s/AKfycbw8ys29sldNcVBgxKoDDs-Em8q6_qPhULndTvV6atmzECGhOWS4DJ9XuSJg68fpdbYXfw/exec",
+  apiUrl: "https://script.google.com/macros/s/AKfycbxEP4Eo1lwLlwkjkieirkdHkaIy37g0Z_N8RffRku7OYEvnyvTkpDbvmEtpmUyJjyt8pQ/exec",
   snapshotUrl: "./data/public_snapshot.json"
 };
 window.GEMS_YEP_API_URL = window.GEMS_SCHOLARSHIP_CONFIG.apiUrl;
