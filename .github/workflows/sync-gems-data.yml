@@ -1,0 +1,39 @@
+name: Sync GEMS Scholarship Public Snapshot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch live public snapshot from Apps Script
+        env:
+          GEMS_API_URL: ${{ secrets.GEMS_SCHOLARSHIP_API_URL }}
+        run: |
+          if [ -z "$GEMS_API_URL" ]; then
+            echo "GEMS_SCHOLARSHIP_API_URL secret not set; skipping."
+            exit 0
+          fi
+          mkdir -p data
+          curl -fsSL "${GEMS_API_URL}?action=publicSnapshot&_t=$(date +%s)" -o data/public_snapshot.tmp.json
+          python3 -c 'import json; d=json.load(open("data/public_snapshot.tmp.json")); assert "ambassadors" in d'
+          mv data/public_snapshot.tmp.json data/public_snapshot.json
+
+      - name: Commit updated snapshot if changed
+        run: |
+          git config user.name "GEMS Sync Bot"
+          git config user.email "gemshealthmarketing@gmail.com"
+          if ! git diff --quiet data/public_snapshot.json; then
+            git add data/public_snapshot.json
+            git commit -m "chore: sync GEMS scholarship public snapshot"
+            git push
+          fi
