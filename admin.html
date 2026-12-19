@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Trị Học Bổng Y Sĩ YHCT — GEMS &amp; LIMES</title>
+  <link rel="icon" type="image/png" href="./assets/logo_vien_limes_chuan.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; background: #F0F6FA; color: #0F2537; }
+    .btn-primary-3d {
+      background: linear-gradient(180deg, #0095D9 0%, #006EA8 100%);
+      color: #fff;
+      box-shadow: 0 4px 0 #004E7A, 0 8px 18px rgba(0, 110, 168, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-primary-3d:hover { filter: brightness(1.05); }
+    .btn-primary-3d:active { transform: translateY(2px); box-shadow: 0 2px 0 #004E7A; }
+  </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+  <div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl shadow-sm border border-sky-100 p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img src="./assets/logo_gems_chuan.png" alt="GEMS" class="w-11 h-11 rounded-full object-contain" />
+        <img src="./assets/logo_vien_limes_chuan.png" alt="LIMES" class="w-11 h-11 rounded-full object-contain" />
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-[#005B8F]">TRANG QUẢN TRỊ HỌC BỔNG Y SĨ YHCT</h1>
+          <p class="text-xs text-slate-500">Đồng bộ danh sách hệ thống cũ K04, Đại sứ GEMS và Thư Chúc Mừng đã cấp</p>
+        </div>
+      </div>
+      <a href="./index.html" class="text-xs font-semibold text-[#006EA8] hover:underline">Quay lại Cổng Công Khai</a>
+    </header>
+
+    <!-- Login Card -->
+    <section id="loginCard" class="max-w-md mx-auto bg-white rounded-2xl shadow-md border border-sky-100 p-6 sm:p-8 text-center">
+      <h2 class="text-lg font-extrabold text-[#005B8F] mb-2">XÁC THỰC BAN TỔ CHỨC</h2>
+      <p class="text-sm text-slate-600 mb-5">Nhập mã PIN quản trị đã cấu hình để truy cập bảng điều khiển dữ liệu và đồng bộ hệ thống.</p>
+      <div class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Địa chỉ API Web App</label>
+          <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã PIN quản trị</label>
+          <input id="pinInput" type="password" placeholder="Nhập mã PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div class="pt-2 text-center">
+          <button id="loginBtn" type="button" class="btn-primary-3d w-full py-3 rounded-xl font-bold text-sm">ĐĂNG NHẬP QUẢN TRỊ</button>
+        </div>
+        <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="hidden space-y-5">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-sky-100 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Tổng hồ sơ học bổng</div>
+          <div id="kpiTotal" class="text-2xl font-extrabold text-[#005B8F] mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Đã cấp Thư Chúc Mừng</div>
+          <div id="kpiIssued" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Chờ bổ sung ảnh</div>
+          <div id="kpiPending" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-sky-100 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Khóa đang lọc</div>
+          <div id="kpiCohort" class="text-2xl font-extrabold text-sky-700 mt-1">Tất cả</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl p-4 border border-sky-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="searchInput" type="text" placeholder="Tìm họ tên, mã ĐS, SĐT..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm w-60 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <select id="cohortFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="">Tất cả khóa</option>
+          </select>
+          <select id="statusFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="">Tất cả trạng thái</option>
+            <option value="DA_CAP">Đã cấp thư</option>
+            <option value="CHO_ANH">Chờ bổ sung ảnh</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="refreshBtn" type="button" class="px-4 py-2 rounded-xl border border-sky-200 bg-sky-50 text-[#005B8F] font-bold text-xs hover:bg-sky-100">Làm mới dữ liệu</button>
+          <button id="syncLegacyBtn" type="button" class="btn-primary-3d px-4 py-2 rounded-xl font-bold text-xs">ĐỒNG BỘ HỆ THỐNG CŨ K04</button>
+          <button id="exportCsvBtn" type="button" class="px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs hover:bg-emerald-100">Xuất CSV</button>
+        </div>
+      </div>
+
+      <div id="syncBanner" class="hidden rounded-xl px-4 py-3 text-sm font-semibold"></div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-sky-50/80 text-[#005B8F] text-xs uppercase border-b border-sky-100">
+                <th class="py-3 px-4">Mã hồ sơ</th>
+                <th class="py-3 px-4">Khóa</th>
+                <th class="py-3 px-4">Họ và tên</th>
+                <th class="py-3 px-4">Mã ĐS</th>
+                <th class="py-3 px-4">Liên hệ</th>
+                <th class="py-3 px-4">Người giới thiệu</th>
+                <th class="py-3 px-4">Trạng thái</th>
+                <th class="py-3 px-4">Thư Chúc Mừng</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const cfg = window.GEMS_SCHOLARSHIP_CONFIG || {};
+      const apiUrlInput = document.getElementById("apiUrlInput");
+      const pinInput = document.getElementById("pinInput");
+      const loginBtn = document.getElementById("loginBtn");
+      const loginError = document.getElementById("loginError");
+      const loginCard = document.getElementById("loginCard");
+      const dashboard = document.getElementById("dashboard");
+      const syncBanner = document.getElementById("syncBanner");
+      const tableBody = document.getElementById("tableBody");
+      const searchInput = document.getElementById("searchInput");
+      const cohortFilter = document.getElementById("cohortFilter");
+      const statusFilter = document.getElementById("statusFilter");
+
+      let currentPin = "";
+      let currentApi = (cfg.apiUrl || "").trim();
+      let allRows = [];
+      let allHeaders = [];
+
+      if (currentApi) apiUrlInput.value = currentApi;
+
+      function showBanner(msg, ok) {
+        syncBanner.textContent = msg;
+        syncBanner.className = "rounded-xl px-4 py-3 text-sm font-semibold " + (ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200");
+        syncBanner.classList.remove("hidden");
+      }
+
+      async function fetchAdminList() {
+        const url = currentApi + (currentApi.includes("?") ? "&" : "?") + "action=adminList&pin=" + encodeURIComponent(currentPin) + "&_t=" + Date.now();
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        if (data.status !== "ok") {
+          throw new Error(data.message || "Không thể tải danh sách quản trị.");
+        }
+        allHeaders = data.headers || [];
+        allRows = data.rows || [];
+        populateCohortFilter();
+        renderTable();
+      }
+
+      function populateCohortFilter() {
+        const cohorts = Array.from(new Set(allRows.map(r => String(r[1] || "").trim()).filter(Boolean))).sort();
+        const prev = cohortFilter.value;
+        cohortFilter.innerHTML = '<option value="">Tất cả khóa</option>';
+        cohorts.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          cohortFilter.appendChild(opt);
+        });
+        if (cohorts.includes(prev)) cohortFilter.value = prev;
+      }
+
+      function renderTable() {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        const cFilter = cohortFilter.value;
+        const sFilter = statusFilter.value;
+
+        const filtered = allRows.filter(r => {
+          const cohort = String(r[1] || "").trim();
+          const hasLetter = Boolean(String(r[12] || "").trim());
+          if (cFilter && cohort !== cFilter) return false;
+          if (sFilter === "DA_CAP" && !hasLetter) return false;
+          if (sFilter === "CHO_ANH" && hasLetter) return false;
+          if (q) {
+            const hay = [r[2], r[3], r[5], r[7], r[8], r[9], r[10]].join(" ").toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const totalIssued = filtered.filter(r => Boolean(String(r[12] || "").trim())).length;
+        document.getElementById("kpiTotal").textContent = filtered.length;
+        document.getElementById("kpiIssued").textContent = totalIssued;
+        document.getElementById("kpiPending").textContent = filtered.length - totalIssued;
+        document.getElementById("kpiCohort").textContent = cFilter || "Tất cả";
+
+        if (!filtered.length) {
+          tableBody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Chưa có hồ sơ phù hợp bộ lọc.</td></tr>';
+          return;
+        }
+
+        tableBody.innerHTML = filtered.map(r => {
+          const code = String(r[2] || "");
+          const cohort = String(r[1] || "");
+          const name = String(r[3] || "");
+          const ambId = String(r[5] || "");
+          const phone = String(r[7] || "");
+          const email = String(r[8] || "");
+          const refText = [r[9], r[10]].filter(Boolean).join(" — ");
+          const status = String(r[11] || "");
+          const letterUrl = String(r[12] || "");
+          const badge = letterUrl
+            ? '<span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã cấp thư</span>'
+            : '<span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">' + (status || "Chờ ảnh") + '</span>';
+          const linkHtml = letterUrl
+            ? '<a href="' + letterUrl.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener" class="text-[#006EA8] font-bold hover:underline">Mở ảnh thư</a>'
+            : '<span class="text-slate-400 text-xs">Chưa có</span>';
+          return '<tr class="hover:bg-sky-50/40">'
+            + '<td class="py-3 px-4 font-mono text-xs text-slate-600">' + escapeHtml(code) + '</td>'
+            + '<td class="py-3 px-4 font-bold text-[#005B8F]">' + escapeHtml(cohort) + '</td>'
+            + '<td class="py-3 px-4 font-semibold text-slate-900">' + escapeHtml(name) + '</td>'
+            + '<td class="py-3 px-4 font-mono text-xs">' + escapeHtml(ambId || "—") + '</td>'
+            + '<td class="py-3 px-4 text-xs"><div>' + escapeHtml(phone) + '</div><div class="text-slate-400">' + escapeHtml(email) + '</div></td>'
+            + '<td class="py-3 px-4 text-xs text-slate-700">' + escapeHtml(refText || "Trực tiếp") + '</td>'
+            + '<td class="py-3 px-4">' + badge + '</td>'
+            + '<td class="py-3 px-4">' + linkHtml + '</td>'
+            + '</tr>';
+        }).join("");
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      loginBtn.addEventListener("click", async () => {
+        loginError.classList.add("hidden");
+        currentApi = apiUrlInput.value.trim();
+        currentPin = pinInput.value.trim();
+        if (!currentApi || !currentPin) {
+          loginError.textContent = "Vui lòng nhập đầy đủ địa chỉ API Web App và mã PIN.";
+          loginError.classList.remove("hidden");
+          return;
+        }
+        loginBtn.disabled = true;
+        loginBtn.textContent = "ĐANG XÁC THỰC...";
+        try {
+          await fetchAdminList();
+          loginCard.classList.add("hidden");
+          dashboard.classList.remove("hidden");
+        } catch (err) {
+          loginError.textContent = err.message || "Đăng nhập thất bại.";
+          loginError.classList.remove("hidden");
+        } finally {
+          loginBtn.disabled = false;
+          loginBtn.textContent = "ĐĂNG NHẬP QUẢN TRỊ";
+        }
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", async () => {
+        try {
+          await fetchAdminList();
+          showBanner("Đã cập nhật dữ liệu mới nhất lúc " + new Date().toLocaleTimeString("vi-VN"), true);
+        } catch (err) {
+          showBanner("Lỗi làm mới: " + err.message, false);
+        }
+      });
+
+      document.getElementById("syncLegacyBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("syncLegacyBtn");
+        btn.disabled = true;
+        btn.textContent = "ĐANG ĐỒNG BỘ...";
+        try {
+          const res = await fetch(currentApi, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "adminSyncLegacy", pin: currentPin })
+          });
+          const data = await res.json();
+          if (data.status !== "ok") throw new Error(data.message || "Đồng bộ không thành công.");
+          await fetchAdminList();
+          const info = data.result || {};
+          showBanner("Đã đồng bộ hệ thống cũ K04 thành công: thêm mới " + (info.added || 0) + " hồ sơ, tổng " + (info.total || allRows.length) + " hồ sơ.", true);
+        } catch (err) {
+          showBanner("Lỗi đồng bộ: " + err.message, false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "ĐỒNG BỘ HỆ THỐNG CŨ K04";
+        }
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const lines = [allHeaders, ...allRows].map(row =>
+          row.map(cell => '"' + String(cell == null ? "" : cell).replace(/"/g, '""') + '"').join(",")
+        );
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "GEMS_HocBong_YSYHCT_DanhSach_" + new Date().toISOString().slice(0, 10) + ".csv";
+        a.click();
+      });
+
+      searchInput.addEventListener("input", renderTable);
+      cohortFilter.addEventListener("change", renderTable);
+      statusFilter.addEventListener("change", renderTable);
+    })();
+  </script>
+</body>
+</html>

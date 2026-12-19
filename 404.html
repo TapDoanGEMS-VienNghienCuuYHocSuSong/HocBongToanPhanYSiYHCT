@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đang chuyển hướng — Học Bổng Y Sĩ YHCT GEMS</title>
+</head>
+<body>
+  <script>
+    (function () {
+      var pathname = window.location.pathname || "/";
+      var search = window.location.search || "";
+      var hash = window.location.hash || "";
+      // Match /01GEMS/XXXXDS/ref=... or /03GEMS/XXGEMS/ref=...
+      var re = /\/(\d{2}GEMS)\/(\d{2}(?:\d{2}[A-Z]{2}|TSGEMS|[A-Z]{2}))(?:\/ref=([^/?#]*))?\/?$/i;
+      var m = pathname.match(re);
+      if (m) {
+        var basePath = pathname.slice(0, m.index) || "/";
+        if (!basePath.endsWith("/")) basePath += "/";
+        var params = new URLSearchParams(search);
+        params.set("group", m[1].toUpperCase());
+        params.set("amb", m[2].toUpperCase());
+        if (m[3]) params.set("ref", decodeURIComponent(m[3]));
+        window.location.replace(basePath + "?" + params.toString() + hash);
+        return;
+      }
+      // Fallback: redirect to repository root preserving query & hash
+      var parts = pathname.split("/").filter(Boolean);
+      var root = parts.length > 0 ? "/" + parts[0] + "/" : "/";
+      window.location.replace(root + search + hash);
+    })();
+  </script>
+</body>
+</html>
