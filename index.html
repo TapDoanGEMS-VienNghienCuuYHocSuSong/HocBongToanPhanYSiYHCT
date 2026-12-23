@@ -167,7 +167,7 @@
   <!-- Header 3 cột chuẩn GEMS - LIMES -->
   <header class="ocean-header text-white sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-3 items-center gap-3">
-      <a href="./" class="flex items-center justify-center md:justify-start gap-2.5">
+      <a href="https://gemsgroup.com.vn" target="_blank" rel="noopener" class="flex items-center justify-center md:justify-start gap-2.5">
         <img src="./assets/logo_gems_goc.png" alt="Tập đoàn GEMS" class="w-11 h-11 rounded-full bg-white p-0.5 object-contain logo-glow-ring" />
         <span class="font-extrabold text-sm md:text-base tracking-wide uppercase text-white">Tập đoàn GEMS</span>
       </a>
@@ -367,7 +367,7 @@
 
           <div class="relative">
             <label for="f_teamDaiSu" class="block text-sm gems-label mb-1.5">Bạn thuộc team Tổng Đại Sứ / Đại Sứ nào? <span class="text-red-500">*</span></label>
-            <input type="text" id="f_teamDaiSu" required placeholder="Chọn hoặc gõ tên Tổng Đại Sứ / Đại Sứ"
+            <input type="text" id="f_teamDaiSu" required placeholder="Bấm chọn hoặc gõ mã/tên Đại Sứ (VD: 0315DS, Mỹ Lệ, Ruby...)"
               onfocus="showTeamSuggestions(this.value)"
               oninput="showTeamSuggestions(this.value)"
               class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold" />
@@ -414,20 +414,12 @@
 
       <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
         <a href="https://gemsgroup.com.vn" target="_blank" rel="noopener" class="social-pill social-gems">
-          <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
-            <svg class="w-3.5 h-3.5 text-[#0077E6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-            </svg>
-          </span>
+          <img src="./assets/logo_gems_goc.png" alt="Tập đoàn GEMS" class="w-5 h-5 rounded-full bg-white p-0.5 object-contain shadow-sm" />
           <span>Website GEMS</span>
         </a>
 
         <a href="https://gemshealth.com.vn/" target="_blank" rel="noopener" class="social-pill social-limes">
-          <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
-            <svg class="w-3.5 h-3.5 text-[#0F766E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-            </svg>
-          </span>
+          <img src="./assets/logo_vien_limes_goc.png" alt="Viện Nghiên Cứu Y Học Sự Sống" class="w-5 h-5 rounded-full bg-white p-0.5 object-contain shadow-sm" />
           <span>Viện Y Học Sự Sống</span>
         </a>
 
@@ -466,22 +458,20 @@
   <!-- Popup Thông Báo Level Chưa Đạt + Danh Sách Video Bài Giảng & Link Thi Lại -->
   <div id="incompleteLevelModal" class="fixed inset-0 z-[170] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-5 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-2xl w-full my-auto shadow-2xl border-2 border-sky-300 overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="ocean-header text-white px-5 py-4 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base md:text-lg font-extrabold uppercase tracking-wide">BTC Trân Trọng Thông Báo</h3>
-          <p id="incompleteLevelSubtitle" class="text-xs text-sky-100 mt-0.5 font-medium"></p>
-        </div>
+      <div class="ocean-header text-white px-12 py-4 relative text-center">
+        <h3 class="text-base md:text-xl font-extrabold uppercase tracking-wide">BTC Trân Trọng Thông Báo</h3>
+        <p id="incompleteLevelSubtitle" class="text-xs md:text-sm text-sky-100 mt-1 font-medium leading-snug"></p>
         <button type="button" onclick="closeIncompleteLevelModal()" aria-label="Đóng"
-          class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-extrabold flex items-center justify-center cursor-pointer">✕</button>
+          class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 text-white font-extrabold flex items-center justify-center cursor-pointer transition">✕</button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4 text-left">
-        <!-- Danh sách các Level chưa đạt kèm nút Video, Thi lại, Copy -->
-        <div id="incompleteLevelList" class="space-y-3"></div>
+      <div class="p-5 overflow-y-auto space-y-4 text-center">
+        <!-- Danh sách các Level chưa đạt dạng nút bấm gọn gàng (không hiện link dài) -->
+        <div id="incompleteLevelList" class="space-y-3.5"></div>
 
         <!-- Ghi chú chính thức từ BTC -->
-        <div class="rounded-2xl bg-sky-50 border border-sky-200 p-4 text-xs md:text-sm text-[#00347A] leading-relaxed">
-          <div class="font-extrabold text-[#0057B8] mb-1">Lưu ý từ Ban Tổ Chức về bài thi &amp; giấy chứng nhận:</div>
+        <div class="rounded-2xl bg-sky-50 border border-sky-200 p-4 text-xs md:text-sm text-[#00347A] leading-relaxed text-center">
+          <div class="font-extrabold text-[#0057B8] mb-1.5">Lưu ý từ Ban Tổ Chức về bài thi &amp; giấy chứng nhận</div>
           <p>
             Quý học viên điền đủ thông tin cá nhân yêu cầu, sau bài thi <strong>ĐẠT</strong> – những ai chưa nhận chứng nhận của các khóa trước vui lòng đăng kí email để nhận chứng nhận. Mọi thắc mắc về bài thi / giấy chứng nhận vui lòng liên hệ BTC qua Zalo:
             <strong class="text-[#0057B8]">0947214386 – Tú Quỳnh</strong>.
@@ -511,13 +501,11 @@
   <!-- Popup Chụp Màn Hình / Tải Ảnh Xác Nhận Hoàn Thành 3 Level Gửi Quý Đại Sứ -->
   <div id="certCaptureModal" class="fixed inset-0 z-[175] hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 md:p-5 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-xl w-full my-auto shadow-2xl border-2 border-emerald-300 overflow-hidden max-h-[94vh] flex flex-col">
-      <div class="bg-gradient-to-r from-[#001F5C] via-[#0057B8] to-[#0F766E] text-white px-5 py-3.5 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-sm md:text-base font-extrabold uppercase tracking-wide">Ảnh Xác Nhận Hoàn Thành 3 Level</h3>
-          <p class="text-[11px] md:text-xs text-sky-100">Quý học viên tải ảnh hoặc chụp màn hình bên dưới để gửi cho Quý Đại Sứ</p>
-        </div>
+      <div class="bg-gradient-to-r from-[#001F5C] via-[#0057B8] to-[#0F766E] text-white px-12 py-3.5 relative text-center">
+        <h3 class="text-sm md:text-base font-extrabold uppercase tracking-wide">Ảnh Xác Nhận Hoàn Thành 3 Level</h3>
+        <p class="text-[11px] md:text-xs text-sky-100 mt-0.5">Quý học viên tải ảnh hoặc chụp màn hình bên dưới để gửi cho Quý Đại Sứ</p>
         <button type="button" onclick="closeCertCaptureModal()" aria-label="Đóng"
-          class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-extrabold flex items-center justify-center cursor-pointer">✕</button>
+          class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 text-white font-extrabold flex items-center justify-center cursor-pointer transition">✕</button>
       </div>
 
       <div class="p-4 overflow-y-auto bg-slate-100 flex flex-col items-center">
@@ -802,17 +790,377 @@
       { name: 'Yên Bái', aliases: 'yb yen bai' }
     ];
 
-    let TEAM_SUGGESTIONS = [
-      'Ruby / Lê Thị Mỹ Lệ',
-      'Ruby / Nguyễn Thị Yến',
-      'Ruby / Nguyễn Thị Ngọc Linh',
-      'Ruby / Nguyễn Hải Anh',
-      'Ruby / Lê Ngọc Diễm Châu',
-      'Bích Phương / Nguyễn Thị Thúy',
-      'Bích Phương / Nguyễn Minh Nhật',
-      '0208 / Triệu Kim Ngọc',
-      'Thuyền Vân'
-    ];
+const OFFICIAL_AMBASSADORS = [
+  {
+    "code": "03TSGEMS",
+    "fullCode": "03TSGEMS",
+    "name": "RUBY TRẦN",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "03TSGEMS - RUBY TRẦN (Tổng Đại Sứ)",
+    "isLeader": true
+  },
+  {
+    "code": "0301DS",
+    "fullCode": "0301DSVUTHIHOA",
+    "name": "VŨ THỊ HOA",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0301DS - VŨ THỊ HOA (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0302DS",
+    "fullCode": "0302DSTRANTHITHANH",
+    "name": "TRẦN THỊ THANH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0302DS - TRẦN THỊ THANH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0304DS",
+    "fullCode": "0304DSNGUYENTHINGOCLINH",
+    "name": "NGUYỄN NGỌC LINH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0304DS - NGUYỄN NGỌC LINH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0305DS",
+    "fullCode": "0305DSNGUYENTHITHANH",
+    "name": "NGUYỄN THỊ THẢNH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0305DS - NGUYỄN THỊ THẢNH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0307DS",
+    "fullCode": "0307DSNGUYENTHILINH",
+    "name": "NGUYỄN THỊ LINH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0307DS - NGUYỄN THỊ LINH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0308DS",
+    "fullCode": "0308DSNGUYENVANGIOI",
+    "name": "NGUYỄN VĂN GIỚI",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0308DS - NGUYỄN VĂN GIỚI (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0309DS",
+    "fullCode": "0309DSHODUYBAC",
+    "name": "HỒ DUY BẮC",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0309DS - HỒ DUY BẮC (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0310DS",
+    "fullCode": "0310DSLETHIMYLE",
+    "name": "LÊ THỊ MỸ LỆ",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0310DS - LÊ THỊ MỸ LỆ (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0311DS",
+    "fullCode": "0311DSNGUYENTHIYEN",
+    "name": "NGUYỄN THỊ YẾN",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0311DS - NGUYỄN THỊ YẾN (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0315DS",
+    "fullCode": "0315DSLENGOCDIEMCHAU",
+    "name": "LÊ NGỌC DIỄM CHÂU",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0315DS - LÊ NGỌC DIỄM CHÂU (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0317DS",
+    "fullCode": "0317DSNGUYENTHITUQUYNH",
+    "name": "NGUYỄN THỊ TÚ QUỲNH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0317DS - NGUYỄN THỊ TÚ QUỲNH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0318DS",
+    "fullCode": "0318DSLEHOANGNAM",
+    "name": "LÊ HOÀNG NAM",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0318DS - LÊ HOÀNG NAM (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0319DS",
+    "fullCode": "0319DSVOTHANHNGOAN",
+    "name": "VÕ THANH NGOAN",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0319DS - VÕ THANH NGOAN (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0320DS",
+    "fullCode": "0320DSBUITHIMUI",
+    "name": "BÙI THỊ MÙI",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0320DS - BÙI THỊ MÙI (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0321DS",
+    "fullCode": "0321DSTRANTHILIEM",
+    "name": "TRẦN THỊ LIÊM",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0321DS - TRẦN THỊ LIÊM (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0322DS",
+    "fullCode": "0322DSTRANTHICHINH",
+    "name": "TRẦN THỊ CHINH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0322DS - TRẦN THỊ CHINH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0323DS",
+    "fullCode": "0323DSNGUYENTIENSY",
+    "name": "NGUYỄN TIẾN SỸ",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0323DS - NGUYỄN TIẾN SỸ (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0324DS",
+    "fullCode": "0324DSLETHIHONGMINH",
+    "name": "LÊ THỊ HỒNG MINH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0324DS - LÊ THỊ HỒNG MINH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0325DS",
+    "fullCode": "0325DSNGUYENHAIANH",
+    "name": "NGUYỄN HẢI ANH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0325DS - NGUYỄN HẢI ANH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0326DS",
+    "fullCode": "0326DSNGUYENTHITHU",
+    "name": "NGUYỄN THỊ THƯ",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0326DS - NGUYỄN THỊ THƯ (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0327DS",
+    "fullCode": "0327DSLAITRUONGMINH",
+    "name": "LẠI TRƯỜNG MINH",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0327DS - LẠI TRƯỜNG MINH (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0328DS",
+    "fullCode": "0328DSHUYNHTHICHAUPHU",
+    "name": "HUỲNH THỊ CHÂU PHÚ",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0328DS - HUỲNH THỊ CHÂU PHÚ (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0330DS",
+    "fullCode": "0330DSLUUHAIHA",
+    "name": "LƯU HẢI HÀ",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0330DS - LƯU HẢI HÀ (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0331DS",
+    "fullCode": "0331DSNGUYENANHKIET",
+    "name": "NGUYỄN ANH KIỆT",
+    "branch": "03TSGEMS - RUBY TRẦN",
+    "label": "0331DS - NGUYỄN ANH KIỆT (03TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "02TSGEMS",
+    "fullCode": "02TSGEMS",
+    "name": "YẾN TRẦN",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "02TSGEMS - YẾN TRẦN (Tổng Đại Sứ)",
+    "isLeader": true
+  },
+  {
+    "code": "0201TS",
+    "fullCode": "0201TSTHAINHANSAM",
+    "name": "THÁI NHÂN SÂM",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "0201TS - THÁI NHÂN SÂM (02TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0202DS",
+    "fullCode": "0202DSLEMINHTHONG",
+    "name": "LÊ MINH THÔNG",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "0202DS - LÊ MINH THÔNG (02TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0205DS",
+    "fullCode": "0205DSDOTHITHAOLY",
+    "name": "ĐỖ THỊ THẢO LY",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "0205DS - ĐỖ THỊ THẢO LY (02TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0207DS",
+    "fullCode": "0207DSLEVANKHUONG",
+    "name": "LÊ VĂN KHƯƠNG",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "0207DS - LÊ VĂN KHƯƠNG (02TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0208DS",
+    "fullCode": "0208DSTRIEUKIMNGOC",
+    "name": "TRIỆU KIM NGỌC",
+    "branch": "02TSGEMS - YẾN TRẦN",
+    "label": "0208DS - TRIỆU KIM NGỌC (02TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "01TSGEMS",
+    "fullCode": "01TSGEMS",
+    "name": "LÊ THỊ BÍCH PHƯƠNG",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG (Tổng Đại Sứ)",
+    "isLeader": true
+  },
+  {
+    "code": "0101DS",
+    "fullCode": "0101DSHOANGTHANHHUE",
+    "name": "HOÀNG THANH HUỆ",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0101DS - HOÀNG THANH HUỆ (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0104DS",
+    "fullCode": "0104DSTRANKIMVANG",
+    "name": "TRẦN KIM VÀNG",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0104DS - TRẦN KIM VÀNG (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0105DS",
+    "fullCode": "0105DSDAOTHINGOCPHAN",
+    "name": "ĐÀO THỊ NGỌC PHẤN",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0105DS - ĐÀO THỊ NGỌC PHẤN (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0106DS",
+    "fullCode": "0106DSTRANTHAILENA (LÊ THIỆN)",
+    "name": "TRẦN THÁI LÊ NA (LÊ THIỆN)",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0106DS - TRẦN THÁI LÊ NA (LÊ THIỆN) (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0107DS",
+    "fullCode": "0107DSNGUYENMINHHOANG",
+    "name": "NGUYỄN MINH HOÀNG",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0107DS - NGUYỄN MINH HOÀNG (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0108DS",
+    "fullCode": "0108DSNGUYENTHITHUY",
+    "name": "NGUYỄN THỊ THÚY",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0108DS - NGUYỄN THỊ THÚY (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0109DS",
+    "fullCode": "0109DSDANGTHITHUHUYEN",
+    "name": "ĐẶNG THỊ THU HUYỀN",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0109DS - ĐẶNG THỊ THU HUYỀN (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0111DS",
+    "fullCode": "0111DSNGUYENHUULIENHUONG",
+    "name": "NGUYỄN HỮU LIÊN HƯƠNG",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0111DS - NGUYỄN HỮU LIÊN HƯƠNG (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0112DS",
+    "fullCode": "0112DSNHATHOANG",
+    "name": "NHẬT HOÀNG",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0112DS - NHẬT HOÀNG (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0114DS",
+    "fullCode": "0114DSDINHTHITHUYVAN",
+    "name": "ĐINH THỊ THÙY VÂN",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0114DS - ĐINH THỊ THÙY VÂN (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0116DS",
+    "fullCode": "0116DSNGUYENMINHNHAT",
+    "name": "NGUYỄN MINH NHẬT",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0116DS - NGUYỄN MINH NHẬT (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0118DS",
+    "fullCode": "0118DSNGOTHIMAI",
+    "name": "NGÔ THỊ MÃI",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0118DS - NGÔ THỊ MÃI (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0119DS",
+    "fullCode": "0119DSTATHIHIEN",
+    "name": "TẠ THỊ HIÊN",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0119DS - TẠ THỊ HIÊN (01TSGEMS)",
+    "isLeader": false
+  },
+  {
+    "code": "0120DS",
+    "fullCode": "0120DSHUYNHTHIPHUONGMAI",
+    "name": "HUỲNH THỊ PHƯƠNG MAI",
+    "branch": "01TSGEMS - LÊ THỊ BÍCH PHƯƠNG",
+    "label": "0120DS - HUỲNH THỊ PHƯƠNG MAI (01TSGEMS)",
+    "isLeader": false
+  }
+];
+    let TEAM_SUGGESTIONS = OFFICIAL_AMBASSADORS.map(a => a.label);
 
     const VN_NAME_DICT = {
       'NGUYEN': 'NGUYỄN', 'TRAN': 'TRẦN', 'PHAM': 'PHẠM', 'HOANG': 'HOÀNG',
@@ -1005,32 +1353,30 @@
       listEl.innerHTML = missingKeys.map(k => {
         const r = LEVEL_RESOURCES[k];
         return `
-          <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-4 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div>
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">CHƯA ĐẠT</span>
-                <span class="ml-1.5 font-extrabold text-sm md:text-base text-[#00347A]">${r.name} – ${escapeHtml(r.title)}</span>
-              </div>
-              <button type="button" onclick="copySingleLevelLink('${k}')"
-                class="px-3 py-1 rounded-full bg-white border border-sky-300 hover:bg-sky-50 text-[#0057B8] text-xs font-bold cursor-pointer">
-                Copy link ${r.name}
-              </button>
+          <div class="rounded-2xl border-2 border-amber-300/90 bg-gradient-to-b from-amber-50/80 to-white p-4 shadow-sm text-center">
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold tracking-wide shadow-xs">CHƯA ĐẠT</span>
+              <span class="font-extrabold text-sm md:text-base text-[#00347A]">${r.name} – ${escapeHtml(r.title)}</span>
             </div>
 
-            <div class="space-y-1.5 text-xs text-[#00347A] break-all">
-              <div><strong>Video bài giảng:</strong> <a href="${r.videoUrl}" target="_blank" rel="noopener" class="text-[#0057B8] underline">${r.videoUrl}</a></div>
-              <div><strong>Trang thi ${r.name}:</strong> <a href="${r.examUrl}" target="_blank" rel="noopener" class="text-[#0057B8] underline">${r.examUrl}</a></div>
-            </div>
-
-            <div class="mt-3 flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
               <a href="${r.videoUrl}" target="_blank" rel="noopener"
-                class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-xs transition">
-                Nghe lại Video ${r.name}
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-extrabold shadow transition transform hover:-translate-y-0.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14C4.5 20.5 12 20.5 12 20.5s7.5 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.5V8.5l6.2 3.5-6.2 3.5z"/></svg>
+                <span>Nghe lại Video ${r.name}</span>
               </a>
+
               <a href="${r.examUrl}" target="_blank" rel="noopener"
-                class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0057B8] hover:bg-[#003B8E] text-white text-xs font-extrabold shadow-xs transition">
-                Chọn Thi Lại ${r.name}
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#0066CC] to-[#004499] hover:from-[#0057B8] hover:to-[#00347A] text-white text-xs font-extrabold shadow transition transform hover:-translate-y-0.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>Thi Lại ${r.name}</span>
               </a>
+
+              <button type="button" onclick="copySingleLevelLink('${k}')"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-white border-1.5 border-sky-400 hover:bg-sky-50 text-[#0057B8] text-xs font-extrabold shadow-xs transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy Link ${r.name}</span>
+              </button>
             </div>
           </div>
         `;
@@ -1475,11 +1821,19 @@
     function showTeamSuggestions(query) {
       const box = document.getElementById('teamSuggestBox');
       const q = removeAccents(query.trim());
-      const matches = TEAM_SUGGESTIONS.filter(t => !q || removeAccents(t).includes(q)).slice(0, 10);
+      const matches = OFFICIAL_AMBASSADORS.filter(a => {
+        if (!q) return true;
+        const hay = removeAccents(`${a.code} ${a.fullCode} ${a.name} ${a.branch} ${a.label}`);
+        return hay.includes(q);
+      });
       if (matches.length === 0) { box.classList.add('hidden'); return; }
-      box.innerHTML = matches.map(t =>
-        `<div class="suggest-item" onmousedown="selectTeam('${t.replace(/'/g, "\\'")}')">${t}</div>`
-      ).join('');
+      box.innerHTML = matches.map(a => {
+        const badge = a.isLeader
+          ? '<span class="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-[#0057B8] text-white text-[10px] font-extrabold">TỔNG ĐS</span>'
+          : `<span class="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-sky-100 text-[#004099] text-[10px] font-extrabold">${escapeHtml(a.code)}</span>`;
+        const sub = a.isLeader ? '' : `<span class="text-[11px] text-slate-500 font-medium ml-1">• ${escapeHtml(a.branch)}</span>`;
+        return `<div class="suggest-item" onmousedown="selectTeam('${a.label.replace(/'/g, "\\'")}')">${badge}<span>${escapeHtml(a.name)}</span>${sub}</div>`;
+      }).join('');
       box.classList.remove('hidden');
     }
     function selectTeam(name) {
@@ -1650,9 +2004,7 @@
       try {
         const res = await fetch(`${apiUrl}?action=getPublicConfig&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
-        if (data.ok && Array.isArray(data.teamSuggestions) && data.teamSuggestions.length > 0) {
-          TEAM_SUGGESTIONS = Array.from(new Set([...TEAM_SUGGESTIONS, ...data.teamSuggestions]));
-        }
+        // Danh sách 46 Tổng Đại Sứ / Đại Sứ chính thức luôn cố định chuẩn trong OFFICIAL_AMBASSADORS
       } catch (e) {}
     }
     initPublicConfig();
