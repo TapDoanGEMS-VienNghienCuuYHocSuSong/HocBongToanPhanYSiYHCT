@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Quản Trị Học Bổng Toàn Phần Y Sĩ YHCT – Tập đoàn GEMS &amp; LIMES</title>
+  <link rel="icon" type="image/png" href="./assets/logo_gems_goc.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./config.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: linear-gradient(160deg, #E3F4FF 0%, #F4FAFF 45%, #D6EEFF 100%);
+      color: #00347A;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .ocean-header {
+      background: linear-gradient(135deg, #001F5C 0%, #004DA8 50%, #0098EB 100%);
+      box-shadow: 0 10px 26px rgba(0, 48, 128, 0.28);
+    }
+    .program-title-glow {
+      text-shadow: 0 0 20px rgba(125, 211, 252, 0.85), 0 2px 6px rgba(0, 20, 70, 0.7);
+      text-wrap: balance;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(0, 152, 235, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 64, 153, 0.10);
+    }
+    .btn-ocean-3d {
+      background: linear-gradient(180deg, #1EB2FF 0%, #0066CC 58%, #003B8E 100%);
+      box-shadow: 0 4px 0 #00235A, 0 8px 18px rgba(0, 102, 204, 0.32);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-ocean-3d:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-ocean-3d:active { transform: translateY(2px); }
+    .logo-glow-ring {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px rgba(56, 189, 248, 0.7);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <header class="ocean-header text-white sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-3 items-center gap-3">
+      <a href="./" class="flex items-center justify-center md:justify-start gap-2.5">
+        <img src="./assets/logo_gems_goc.png" alt="Tập đoàn GEMS" class="w-11 h-11 rounded-full bg-white p-0.5 object-contain logo-glow-ring" />
+        <span class="font-extrabold text-sm md:text-base tracking-wide uppercase">Tập đoàn GEMS</span>
+      </a>
+      <div class="text-center leading-tight">
+        <h1 class="program-title-glow text-base md:text-xl font-extrabold tracking-wide uppercase text-white">
+          <span class="block">CỔNG QUẢN TRỊ HỌC BỔNG TOÀN PHẦN</span>
+          <span class="block text-sky-100">Y SĨ Y HỌC CỔ TRUYỀN</span>
+        </h1>
+        <p class="text-xs text-sky-100 mt-0.5">Quy mô 200.000 hồ sơ • Đa khóa (K04–K10) • Phân trang &amp; Cache siêu tốc</p>
+      </div>
+      <a href="https://gemshealth.com.vn/" target="_blank" rel="noopener" class="flex items-center justify-center md:justify-end gap-2.5">
+        <span class="font-extrabold text-xs md:text-sm tracking-wide uppercase text-right">Viện Nghiên Cứu Y Học Sự Sống</span>
+        <img src="./assets/logo_vien_limes_goc.png" alt="Viện Nghiên Cứu Y Học Sự Sống" class="w-11 h-11 rounded-full bg-white p-0.5 object-contain logo-glow-ring" />
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-7">
+    <div id="adminLoginBox" class="max-w-md mx-auto glass-card rounded-3xl p-7 text-center mt-8">
+      <h2 class="text-2xl font-extrabold text-[#0057B8]">Xác Thực Quản Trị Viên</h2>
+      <p class="text-sm text-[#004494] mt-1.5 mb-5">Nhập mã PIN quản trị để mở bảng điều khiển đa khóa, đối chiếu 3 Level và đồng bộ tự động.</p>
+      <input type="password" id="adminPinInput" placeholder="Nhập mã PIN quản trị"
+        onkeydown="if(event.key==='Enter') handleAdminLogin()"
+        class="w-full px-4 py-3 rounded-xl border-2 border-sky-300 text-center tracking-widest text-base text-[#002D72] font-bold focus:border-[#0057B8] outline-none mb-4" />
+      <button onclick="handleAdminLogin()" class="btn-ocean-3d text-white font-bold px-8 py-3 rounded-full w-full">
+        Đăng nhập Cổng Quản trị
+      </button>
+      <div class="mt-4">
+        <a href="./" class="text-xs font-semibold text-[#0057B8] hover:underline">Quay về trang Đăng ký Học bổng</a>
+      </div>
+    </div>
+
+    <div id="adminDashboard" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-[#0057B8]">Bảng Điều Khiển Quản Trị Đa Khóa &amp; Sao Lưu</h2>
+          <p id="shardInfoText" class="text-xs text-[#004494] mt-0.5">Tự động phân vùng mỗi 50.000 hồ sơ • Mọi chỉnh sửa Admin đều được khóa bảo vệ.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-sky-50 border border-sky-300 rounded-xl px-3 py-1.5">
+            <span class="text-xs font-bold text-[#004099]">Khóa mở ĐK:</span>
+            <select id="defaultCohortSelect" onchange="handleChangeDefaultCohort(this.value)" class="text-xs font-extrabold text-[#0057B8] bg-transparent outline-none cursor-pointer">
+              <option value="K04">K04</option>
+              <option value="K05">K05</option>
+              <option value="K06">K06</option>
+              <option value="K07">K07</option>
+              <option value="K08">K08</option>
+              <option value="K09">K09</option>
+              <option value="K10">K10</option>
+            </select>
+          </div>
+          <button onclick="triggerSyncNow()" class="btn-ocean-3d text-white font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm">Đồng bộ ngay</button>
+          <button onclick="triggerVerifyAllExams()" class="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition">Đối chiếu thi 3 Level</button>
+          <button onclick="triggerRefreshCache()" class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition">Làm mới Cache thi</button>
+          <button onclick="triggerFormatSheet()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition">Định dạng bảng màu</button>
+          <button onclick="exportRecordsCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition">Xuất CSV</button>
+          <a id="btnOpenMasterSheet" href="#" target="_blank" rel="noopener" class="bg-sky-100 hover:bg-sky-200 text-[#00347A] font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition hidden">Bảng tính Master</a>
+          <a id="btnOpenCanva" href="#" target="_blank" rel="noopener" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition hidden">Mẫu Thư Canva</a>
+          <button onclick="handleAdminLogout()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs md:text-sm transition">Đăng xuất</button>
+        </div>
+      </div>
+
+      <!-- KPI 6 ô -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3.5">
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-[#0057B8] uppercase">Tổng hồ sơ</div>
+          <div id="kpiTotal" class="text-2xl font-extrabold text-[#001F5C] mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-teal-700 uppercase">Đạt đủ 3 Level</div>
+          <div id="kpiExam3" class="text-2xl font-extrabold text-teal-600 mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-emerald-700 uppercase">Đủ ĐK máy</div>
+          <div id="kpiMayOk" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-[#0057B8] uppercase">Đạt học bổng</div>
+          <div id="kpiDatHb" class="text-2xl font-extrabold text-[#0057B8] mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-amber-700 uppercase">Đã cấp thư</div>
+          <div id="kpiCapThu" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <div class="text-[11px] font-bold text-indigo-700 uppercase">Nguồn đang bật</div>
+          <div id="kpiSources" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Tabs con -->
+      <div class="flex flex-wrap gap-2 border-b border-sky-200 pb-2">
+        <button onclick="switchAdminSubTab('records')" id="subBtnRecords" class="px-4 py-2 rounded-lg text-sm font-bold bg-[#0057B8] text-white">Danh sách Hồ sơ Học Bổng</button>
+        <button onclick="switchAdminSubTab('sources')" id="subBtnSources" class="px-4 py-2 rounded-lg text-sm font-bold bg-white text-[#00347A] border border-sky-200">Nguồn Sao lưu Tự động</button>
+        <button onclick="switchAdminSubTab('logs')" id="subBtnLogs" class="px-4 py-2 rounded-lg text-sm font-bold bg-white text-[#00347A] border border-sky-200">Nhật ký Đồng bộ</button>
+      </div>
+
+      <!-- SUB-TAB 1: HỒ SƠ (PHÂN TRANG PHÍA MÁY CHỦ) -->
+      <div id="subRecords" class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <input type="text" id="searchInput" onkeydown="if(event.key==='Enter') loadAdminData(1)" placeholder="Tìm theo họ tên, SĐT, mã GEMS, khóa học... (nhấn Enter hoặc nút Lọc)"
+            class="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl border border-sky-300 text-[#002D72] focus:border-[#0057B8] outline-none text-sm" />
+          <select id="filterCohort" onchange="loadAdminData(1)" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm text-[#002D72] font-bold bg-white">
+            <option value="ALL">Tất cả các khóa</option>
+            <option value="K04">Khóa K04</option>
+            <option value="K05">Khóa K05</option>
+            <option value="K06">Khóa K06</option>
+            <option value="K07">Khóa K07</option>
+            <option value="K08">Khóa K08</option>
+            <option value="K09">Khóa K09</option>
+            <option value="K10">Khóa K10</option>
+          </select>
+          <select id="filterStatus" onchange="loadAdminData(1)" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm text-[#002D72] font-semibold bg-white">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="EXAM_ALL3">Đối chiếu: Đạt đủ 3 Level (L1-L2-L3)</option>
+            <option value="EXAM_L12">Đối chiếu: Đạt Level 1 &amp; 2 (Thiếu L3)</option>
+            <option value="EXAM_NONE">Đối chiếu: Chưa có kết quả thi</option>
+            <option value="MAY_OK">Kế toán xác nhận Đủ ĐK / OK</option>
+            <option value="DAT_HB">Đã đạt học bổng</option>
+            <option value="CHUA_THU">Chưa làm thư chúc mừng</option>
+            <option value="ADMIN_LOCKED">Đã chỉnh sửa bởi Admin</option>
+          </select>
+          <button onclick="loadAdminData(1)" class="px-4 py-2.5 rounded-xl bg-[#0057B8] hover:bg-[#003B8E] text-white text-sm font-bold">Lọc</button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-sky-200">
+          <table class="w-full text-left text-xs md:text-sm border-collapse">
+            <thead class="bg-[#001F5C] text-white">
+              <tr>
+                <th class="p-3 whitespace-nowrap">STT</th>
+                <th class="p-3 whitespace-nowrap">Khóa</th>
+                <th class="p-3 whitespace-nowrap">Mã GEMS</th>
+                <th class="p-3 whitespace-nowrap">Họ và tên</th>
+                <th class="p-3 whitespace-nowrap">SĐT</th>
+                <th class="p-3 whitespace-nowrap">Đối chiếu 3 Level</th>
+                <th class="p-3 whitespace-nowrap">Team Đại Sứ</th>
+                <th class="p-3 whitespace-nowrap">Kế Toán Máy</th>
+                <th class="p-3 whitespace-nowrap">Đạt HB</th>
+                <th class="p-3 whitespace-nowrap">Thư Chúc Mừng</th>
+                <th class="p-3 text-center whitespace-nowrap">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody" class="divide-y divide-sky-100 bg-white"></tbody>
+          </table>
+        </div>
+
+        <!-- Thanh phân trang chịu tải 200.000 dòng -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-semibold text-[#004099]">
+          <div id="paginationInfo">Đang hiển thị 0 hồ sơ</div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrevPage" onclick="changePage(-1)" class="px-3.5 py-1.5 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 disabled:opacity-40">Trang trước</button>
+            <span id="pageIndicator" class="px-2">1 / 1</span>
+            <button id="btnNextPage" onclick="changePage(1)" class="px-3.5 py-1.5 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 disabled:opacity-40">Trang sau</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: NGUỒN SAO LƯU -->
+      <div id="subSources" class="hidden space-y-5">
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-base font-bold text-[#0057B8] mb-3">Thêm File Nguồn Sao Lưu Mới (K04, K05, K06...)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input type="text" id="newSrcCode" placeholder="Mã nguồn (VD: K05_GOC)" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm uppercase" />
+            <input type="text" id="newSrcName" placeholder="Tên gợi nhớ file nguồn" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm" />
+            <input type="text" id="newSrcUrl" placeholder="Link hoặc ID bảng tính nguồn" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm" />
+            <input type="text" id="newSrcTab" placeholder="Tên tab (VD: K05)" class="px-3.5 py-2.5 rounded-xl border border-sky-300 text-sm" />
+          </div>
+          <div class="mt-3 text-right">
+            <button onclick="handleAddSource()" class="btn-ocean-3d text-white font-semibold px-6 py-2 rounded-xl text-sm">Thêm nguồn sao lưu</button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 overflow-x-auto">
+          <table class="w-full text-left text-xs md:text-sm border-collapse">
+            <thead class="bg-[#001F5C] text-white">
+              <tr>
+                <th class="p-3">Mã nguồn</th>
+                <th class="p-3">Tên nguồn</th>
+                <th class="p-3">Tab nguồn</th>
+                <th class="p-3">Trạng thái bật</th>
+                <th class="p-3">Lần đồng bộ cuối</th>
+                <th class="p-3">Số dòng</th>
+                <th class="p-3">Kết quả</th>
+              </tr>
+            </thead>
+            <tbody id="sourcesTbody" class="divide-y divide-sky-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3: NHẬT KÝ -->
+      <div id="subLogs" class="hidden glass-card rounded-2xl p-5 overflow-x-auto">
+        <table class="w-full text-left text-xs md:text-sm border-collapse">
+          <thead class="bg-[#001F5C] text-white">
+            <tr>
+              <th class="p-3">Thời gian</th>
+              <th class="p-3">Mã nguồn</th>
+              <th class="p-3">Hành động</th>
+              <th class="p-3">Thêm mới</th>
+              <th class="p-3">Cập nhật</th>
+              <th class="p-3">Kết quả</th>
+              <th class="p-3">Chi tiết</th>
+            </tr>
+          </thead>
+          <tbody id="logsTbody" class="divide-y divide-sky-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-[#001F5C] text-sky-100 mt-10 py-6 px-4 text-center text-xs">
+    <p class="font-bold uppercase">Tập đoàn GEMS – Viện Nghiên Cứu Y Học Sự Sống (LIMES) | Cổng Quản Trị Học Bổng Toàn Phần Y Sĩ YHCT</p>
+  </footer>
+
+  <!-- Modal Chỉnh sửa Hồ sơ -->
+  <div id="editModal" class="fixed inset-0 z-[150] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border-2 border-sky-200">
+      <div class="flex items-center justify-between border-b border-sky-100 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-[#0057B8]">Chỉnh Sửa &amp; Duyệt Hồ Sơ Học Bổng</h3>
+        <button onclick="closeEditModal()" class="text-slate-500 hover:text-slate-800 font-bold text-xl px-2">&times;</button>
+      </div>
+      <input type="hidden" id="edit_recordKey" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+        <div>
+          <label class="font-bold text-[#004099]">Khóa học</label>
+          <select id="edit_khoaHoc" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-extrabold text-[#0057B8]">
+            <option value="K04">K04</option><option value="K05">K05</option><option value="K06">K06</option>
+            <option value="K07">K07</option><option value="K08">K08</option><option value="K09">K09</option><option value="K10">K10</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Mã số GEMS</label>
+          <input id="edit_maGems" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 uppercase" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Họ và tên</label>
+          <input id="edit_hoTen" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 uppercase font-semibold" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Số Điện Thoại</label>
+          <input id="edit_soDienThoai" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Email</label>
+          <input id="edit_email" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Team Tổng Đại Sứ / Đại Sứ</label>
+          <input id="edit_teamDaiSu" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Kết quả đối chiếu 3 Level</label>
+          <select id="edit_ketQuaDoiChieu3Level" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-semibold">
+            <option value="ĐẠT ĐỦ 3 LEVEL (L1-L2-L3)">ĐẠT ĐỦ 3 LEVEL (L1-L2-L3)</option>
+            <option value="ĐẠT LEVEL 1 & 2 (THIẾU L3)">ĐẠT LEVEL 1 &amp; 2 (THIẾU L3)</option>
+            <option value="MỚI ĐẠT LEVEL 1">MỚI ĐẠT LEVEL 1</option>
+            <option value="ĐẠT KHÔNG LIÊN TỤC">ĐẠT KHÔNG LIÊN TỤC</option>
+            <option value="CHƯA CÓ KẾT QUẢ THI">CHƯA CÓ KẾT QUẢ THI</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Đã làm thư chúc mừng</label>
+          <select id="edit_daLamThu" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-semibold">
+            <option value="">-- Chọn trạng thái --</option>
+            <option value="Chưa làm">Chưa làm</option>
+            <option value="Đang thiết kế">Đang thiết kế</option>
+            <option value="Đã làm xong">Đã làm xong</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="font-bold text-[#004099]">Chi tiết điểm &amp; Số chứng nhận 3 Level</label>
+          <input id="edit_chiTietDiem3Level" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 text-xs bg-sky-50/60" />
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Kế Toán Xác nhận Số Máy</label>
+          <select id="edit_keToanXacNhan" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-semibold">
+            <option value="">-- Chọn trạng thái --</option>
+            <option value="Chờ kiểm tra">Chờ kiểm tra</option>
+            <option value="Chưa đủ máy">Chưa đủ máy</option>
+            <option value="Đơn chưa lắp">Đơn chưa lắp</option>
+            <option value="ĐỦ ĐK MÁY">ĐỦ ĐK MÁY</option>
+            <option value="OK">OK</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">ĐẠT HỌC BỔNG</label>
+          <select id="edit_datHocBong" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-semibold">
+            <option value="">-- Chọn kết quả --</option>
+            <option value="Chờ xét duyệt">Chờ xét duyệt</option>
+            <option value="Cần bổ sung hồ sơ">Cần bổ sung hồ sơ</option>
+            <option value="ĐẠT HỌC BỔNG">ĐẠT HỌC BỔNG</option>
+            <option value="CHƯA ĐẠT">CHƯA ĐẠT</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">CẤP THƯ CHÚC MỪNG</label>
+          <select id="edit_capThuChucMung" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300 bg-white font-semibold">
+            <option value="">-- Chọn trạng thái --</option>
+            <option value="Chưa cấp">Chưa cấp</option>
+            <option value="Đã tạo file">Đã tạo file</option>
+            <option value="ĐÃ CẤP THƯ">ĐÃ CẤP THƯ</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-[#004099]">Tuần check tri ân</label>
+          <input id="edit_tuanCheckTriAn" placeholder="VD: 16.11 - 30.11.26" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="font-bold text-[#004099]">Đơn hàng</label>
+          <textarea id="edit_donHang" rows="3" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300"></textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="font-bold text-[#004099]">Ghi chú quản trị</label>
+          <textarea id="edit_ghiChu" rows="2" class="w-full mt-1 px-3 py-2 rounded-lg border border-sky-300"></textarea>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-3">
+        <button onclick="closeEditModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-sm">Hủy</button>
+        <button onclick="saveAdminEdit()" class="btn-ocean-3d text-white font-bold px-6 py-2.5 rounded-xl text-sm">Lưu &amp; Khóa bảo vệ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Popup -->
+  <div id="centerPopup" class="fixed inset-0 z-[160] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-2 border-sky-200">
+      <h3 id="popupTitle" class="text-lg font-extrabold text-[#0057B8]">Thông báo</h3>
+      <p id="popupMessage" class="text-sm text-[#00347A] mt-2 whitespace-pre-line"></p>
+      <button onclick="closePopup()" class="btn-ocean-3d text-white font-bold px-8 py-2.5 rounded-full text-sm mt-5">Đóng</button>
+    </div>
+  </div>
+
+  <script>
+    const CFG = window.GEMS_K04_CONFIG || {};
+    let ADMIN_PIN = '';
+    let PAGE_RECORDS = [];
+    let ALL_SOURCES = [];
+    let ALL_LOGS = [];
+    let CURRENT_PAGE = 1;
+    let TOTAL_PAGES = 1;
+
+    function showPopup(title, message) {
+      document.getElementById('popupTitle').textContent = title;
+      document.getElementById('popupMessage').textContent = message;
+      document.getElementById('centerPopup').classList.remove('hidden');
+    }
+    function closePopup() { document.getElementById('centerPopup').classList.add('hidden'); }
+    function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    async function apiPost(payload) {
+      const url = (CFG.APPS_SCRIPT_URL || '').trim();
+      if (!url) throw new Error('Chưa cấu hình APPS_SCRIPT_URL trong config.js.');
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      return await res.json();
+    }
+
+    function switchAdminSubTab(tab) {
+      ['records', 'sources', 'logs'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('sub' + cap).classList.toggle('hidden', t !== tab);
+        document.getElementById('subBtn' + cap).className = t === tab
+          ? 'px-4 py-2 rounded-lg text-sm font-bold bg-[#0057B8] text-white'
+          : 'px-4 py-2 rounded-lg text-sm font-bold bg-white text-[#00347A] border border-sky-200';
+      });
+    }
+
+    async function handleAdminLogin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (!pin) return showPopup('Thiếu mã PIN', 'Vui lòng nhập mã PIN quản trị.');
+      try {
+        const res = await apiPost({ action: 'adminLogin', pin });
+        if (res.ok) {
+          ADMIN_PIN = pin;
+          document.getElementById('adminLoginBox').classList.add('hidden');
+          document.getElementById('adminDashboard').classList.remove('hidden');
+          await loadAdminData(1);
+        } else showPopup('Đăng nhập thất bại', res.message || 'Mã PIN chưa chính xác.');
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    function handleAdminLogout() {
+      ADMIN_PIN = '';
+      PAGE_RECORDS = [];
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('adminLoginBox').classList.remove('hidden');
+    }
+
+    async function loadAdminData(page) {
+      CURRENT_PAGE = page || CURRENT_PAGE || 1;
+      try {
+        const res = await apiPost({
+          action: 'adminGetData',
+          pin: ADMIN_PIN,
+          page: CURRENT_PAGE,
+          pageSize: 200,
+          cohort: document.getElementById('filterCohort').value,
+          status: document.getElementById('filterStatus').value,
+          q: document.getElementById('searchInput').value.trim()
+        });
+        if (!res.ok) return showPopup('Lỗi tải dữ liệu', res.message);
+
+        PAGE_RECORDS = res.records || [];
+        ALL_SOURCES = res.sources || [];
+        ALL_LOGS = res.logs || [];
+
+        const pg = res.pagination || { page: 1, totalPages: 1, totalFiltered: PAGE_RECORDS.length, shardCount: 1 };
+        CURRENT_PAGE = pg.page;
+        TOTAL_PAGES = pg.totalPages;
+        document.getElementById('pageIndicator').textContent = `${pg.page} / ${pg.totalPages}`;
+        document.getElementById('paginationInfo').textContent = `Hiển thị ${PAGE_RECORDS.length} / ${pg.totalFiltered.toLocaleString('vi-VN')} hồ sơ khớp bộ lọc`;
+        document.getElementById('btnPrevPage').disabled = pg.page <= 1;
+        document.getElementById('btnNextPage').disabled = pg.page >= pg.totalPages;
+        document.getElementById('shardInfoText').textContent = `Đang quản lý ${pg.shardCount} phân vùng lưu trữ (tự mở rộng mỗi 50.000 hồ sơ) • Dữ liệu Admin được khóa bảo vệ.`;
+
+        const k = res.kpis || {};
+        document.getElementById('kpiTotal').textContent = (k.totalAll || 0).toLocaleString('vi-VN');
+        document.getElementById('kpiExam3').textContent = (k.exam3 || 0).toLocaleString('vi-VN');
+        document.getElementById('kpiMayOk').textContent = (k.mayOk || 0).toLocaleString('vi-VN');
+        document.getElementById('kpiDatHb').textContent = (k.datHb || 0).toLocaleString('vi-VN');
+        document.getElementById('kpiCapThu').textContent = (k.capThu || 0).toLocaleString('vi-VN');
+        document.getElementById('kpiSources').textContent = (k.activeSources || 0).toLocaleString('vi-VN');
+
+        if (res.defaultCohort) document.getElementById('defaultCohortSelect').value = res.defaultCohort;
+        if (res.masterSheetUrl) {
+          const a = document.getElementById('btnOpenMasterSheet');
+          a.href = res.masterSheetUrl; a.classList.remove('hidden');
+        }
+        const canvaUrl = res.canvaTemplateUrl || CFG.CANVA_TEMPLATE_URL;
+        if (canvaUrl) {
+          const c = document.getElementById('btnOpenCanva');
+          c.href = canvaUrl; c.classList.remove('hidden');
+        }
+
+        renderRecordsTable(); renderSourcesTable(); renderLogsTable();
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    function changePage(delta) {
+      const next = CURRENT_PAGE + delta;
+      if (next >= 1 && next <= TOTAL_PAGES) loadAdminData(next);
+    }
+
+    async function handleChangeDefaultCohort(cohort) {
+      try {
+        const res = await apiPost({ action: 'adminSetDefaultCohort', pin: ADMIN_PIN, cohort });
+        showPopup(res.ok ? 'Đã đổi khóa đăng ký' : 'Lỗi', res.message);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    function cohortBadgeClass(k) {
+      const map = {
+        K04: 'bg-blue-100 text-blue-800 border-blue-300',
+        K05: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        K06: 'bg-amber-100 text-amber-800 border-amber-300',
+        K07: 'bg-violet-100 text-violet-800 border-violet-300',
+        K08: 'bg-pink-100 text-pink-800 border-pink-300',
+        K09: 'bg-teal-100 text-teal-800 border-teal-300',
+        K10: 'bg-orange-100 text-orange-800 border-orange-300'
+      };
+      return map[String(k || '').toUpperCase()] || 'bg-slate-100 text-slate-700 border-slate-300';
+    }
+
+    function examBadgeClass(st) {
+      if (st === 'ĐẠT ĐỦ 3 LEVEL (L1-L2-L3)') return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+      if (st === 'ĐẠT LEVEL 1 & 2 (THIẾU L3)') return 'bg-sky-100 text-blue-800 border border-sky-300';
+      if (st === 'MỚI ĐẠT LEVEL 1') return 'bg-amber-100 text-amber-800 border border-amber-300';
+      if (st === 'ĐẠT KHÔNG LIÊN TỤC') return 'bg-violet-100 text-violet-800 border border-violet-300';
+      return 'bg-slate-100 text-slate-600';
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById('recordsTbody');
+      if (PAGE_RECORDS.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-500">Không có hồ sơ phù hợp.</td></tr>';
+        return;
+      }
+      const startStt = (CURRENT_PAGE - 1) * 200;
+      tbody.innerHTML = PAGE_RECORDS.map((r, idx) => `
+        <tr class="hover:bg-sky-50/70 transition">
+          <td class="p-3 text-slate-500">${startStt + idx + 1}</td>
+          <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${cohortBadgeClass(r.khoaHoc)}">${escapeHtml(r.khoaHoc || 'K04')}</span></td>
+          <td class="p-3 font-mono text-xs text-[#0057B8] font-bold">${escapeHtml(r.maGems || '-')}</td>
+          <td class="p-3 font-bold text-[#002D72]">${escapeHtml(r.hoTen)}</td>
+          <td class="p-3 font-mono">${escapeHtml(r.soDienThoai)}</td>
+          <td class="p-3">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${examBadgeClass(r.ketQuaDoiChieu3Level)}">${escapeHtml(r.ketQuaDoiChieu3Level || 'CHƯA CÓ KẾT QUẢ THI')}</span>
+            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.chiTietDiem3Level || '')}</div>
+          </td>
+          <td class="p-3 text-[#004494]">${escapeHtml(r.teamDaiSu || '-')}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${/ĐỦ|OK/i.test(r.keToanXacNhan) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${escapeHtml(r.keToanXacNhan || 'Chờ KT')}</span></td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${r.datHocBong === 'ĐẠT HỌC BỔNG' ? 'bg-emerald-600 text-white' : (r.datHocBong === 'CHƯA ĐẠT' ? 'bg-red-100 text-red-700' : (r.datHocBong ? 'bg-amber-100 text-amber-800' : 'text-slate-400'))}">${escapeHtml(r.datHocBong || '-')}</span></td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${(r.capThuChucMung === 'ĐÃ CẤP THƯ' || r.daLamThu === 'Đã làm xong') ? 'bg-teal-100 text-teal-800' : ((r.capThuChucMung || r.daLamThu) ? 'bg-sky-100 text-sky-800' : 'text-slate-400')}">${escapeHtml(r.capThuChucMung || r.daLamThu || '-')}</span></td>
+          <td class="p-3 text-center"><button onclick="openEditModal('${escapeHtml(r.recordKey)}')" class="px-3 py-1 rounded-lg bg-[#0057B8] hover:bg-[#003B8E] text-white text-xs font-semibold">Sửa</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSourcesTable() {
+      document.getElementById('sourcesTbody').innerHTML = ALL_SOURCES.map(s => `
+        <tr class="hover:bg-sky-50/50">
+          <td class="p-3 font-mono font-bold text-[#001F5C]">${escapeHtml(s.maNguon)}</td>
+          <td class="p-3 font-semibold">${escapeHtml(s.tenNguon)}</td>
+          <td class="p-3">${escapeHtml(s.tabName || '(Tab đầu)')}</td>
+          <td class="p-3"><button onclick="toggleSource('${escapeHtml(s.maNguon)}', ${!s.active})" class="px-3 py-1 rounded-full text-xs font-bold ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${s.active ? 'Đang bật' : 'Tạm tắt'}</button></td>
+          <td class="p-3 text-xs text-slate-600">${escapeHtml(s.lastSync || 'Chưa chạy')}</td>
+          <td class="p-3 font-semibold">${escapeHtml(s.rowCount || '0')}</td>
+          <td class="p-3 text-xs">${escapeHtml(s.status || '-')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById('logsTbody');
+      tbody.innerHTML = ALL_LOGS.length ? ALL_LOGS.map(l => `
+        <tr>
+          <td class="p-3 text-xs font-mono">${escapeHtml(l.time)}</td>
+          <td class="p-3 font-bold text-xs">${escapeHtml(l.maNguon)}</td>
+          <td class="p-3 text-xs">${escapeHtml(l.action)}</td>
+          <td class="p-3 text-emerald-700 font-bold">+${escapeHtml(l.added)}</td>
+          <td class="p-3 text-sky-700 font-bold">${escapeHtml(l.updated)}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${l.result === 'THÀNH CÔNG' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${escapeHtml(l.result)}</span></td>
+          <td class="p-3 text-xs text-slate-600">${escapeHtml(l.detail)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="p-6 text-center text-slate-500">Chưa có lịch sử đồng bộ.</td></tr>';
+    }
+
+    function openEditModal(recordKey) {
+      const rec = PAGE_RECORDS.find(r => r.recordKey === recordKey);
+      if (!rec) return;
+      document.getElementById('edit_recordKey').value = rec.recordKey;
+      document.getElementById('edit_khoaHoc').value = rec.khoaHoc || 'K04';
+      document.getElementById('edit_hoTen').value = rec.hoTen || '';
+      document.getElementById('edit_maGems').value = rec.maGems || '';
+      document.getElementById('edit_soDienThoai').value = rec.soDienThoai || '';
+      document.getElementById('edit_email').value = rec.email || '';
+      document.getElementById('edit_teamDaiSu').value = rec.teamDaiSu || '';
+      document.getElementById('edit_ketQuaDoiChieu3Level').value = rec.ketQuaDoiChieu3Level || 'CHƯA CÓ KẾT QUẢ THI';
+      document.getElementById('edit_chiTietDiem3Level').value = rec.chiTietDiem3Level || '';
+      document.getElementById('edit_daLamThu').value = rec.daLamThu || '';
+      document.getElementById('edit_keToanXacNhan').value = rec.keToanXacNhan || '';
+      document.getElementById('edit_datHocBong').value = rec.datHocBong || '';
+      document.getElementById('edit_capThuChucMung').value = rec.capThuChucMung || '';
+      document.getElementById('edit_tuanCheckTriAn').value = rec.tuanCheckTriAn || '';
+      document.getElementById('edit_donHang').value = rec.donHang || '';
+      document.getElementById('edit_ghiChu').value = rec.ghiChu || '';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+    function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+    async function saveAdminEdit() {
+      const recordKey = document.getElementById('edit_recordKey').value;
+      const updates = {
+        khoaHoc: document.getElementById('edit_khoaHoc').value,
+        hoTen: document.getElementById('edit_hoTen').value,
+        maGems: document.getElementById('edit_maGems').value,
+        soDienThoai: document.getElementById('edit_soDienThoai').value,
+        email: document.getElementById('edit_email').value,
+        teamDaiSu: document.getElementById('edit_teamDaiSu').value,
+        ketQuaDoiChieu3Level: document.getElementById('edit_ketQuaDoiChieu3Level').value,
+        chiTietDiem3Level: document.getElementById('edit_chiTietDiem3Level').value,
+        daLamThu: document.getElementById('edit_daLamThu').value,
+        keToanXacNhan: document.getElementById('edit_keToanXacNhan').value,
+        datHocBong: document.getElementById('edit_datHocBong').value,
+        capThuChucMung: document.getElementById('edit_capThuChucMung').value,
+        tuanCheckTriAn: document.getElementById('edit_tuanCheckTriAn').value,
+        donHang: document.getElementById('edit_donHang').value,
+        ghiChu: document.getElementById('edit_ghiChu').value
+      };
+      try {
+        const res = await apiPost({ action: 'adminUpdateRow', pin: ADMIN_PIN, recordKey, updates });
+        closeEditModal();
+        showPopup(res.ok ? 'Đã lưu thay đổi' : 'Lỗi lưu dữ liệu', res.message);
+        if (res.ok) await loadAdminData(CURRENT_PAGE);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    async function triggerRefreshCache() {
+      showPopup('Đang làm mới Cache...', 'Hệ thống đang nạp lại chỉ mục kết quả thi từ 3 file LIMES vào bộ nhớ đệm tốc độ cao...');
+      try {
+        const res = await apiPost({ action: 'adminRefreshExamCache', pin: ADMIN_PIN });
+        showPopup(res.ok ? 'Hoàn tất làm mới Cache' : 'Không thành công', res.message);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    async function triggerVerifyAllExams() {
+      showPopup('Đang đối chiếu 3 Level...', 'Hệ thống đang quét toàn bộ 3 file kết quả thi Level 1, 2, 3 và cập nhật các phân vùng Master...');
+      try {
+        const res = await apiPost({ action: 'adminVerifyAllExams', pin: ADMIN_PIN });
+        if (res.ok) {
+          const st = res.stats || {};
+          showPopup('Đối chiếu hoàn tất',
+            `Thời gian: ${res.checkedAt}\n` +
+            `- Tổng hồ sơ đã kiểm tra: ${st.total || 0}\n` +
+            `- Đạt đủ 3 Level (L1-L2-L3): ${st.all3 || 0}\n` +
+            `- Đạt Level 1 & 2 (Thiếu L3): ${st.l12 || 0}\n` +
+            `- Mới đạt Level 1: ${st.l1 || 0}\n` +
+            `- Đạt không liên tục: ${st.other || 0}\n` +
+            `- Chưa có kết quả thi: ${st.none || 0}`
+          );
+          await loadAdminData(CURRENT_PAGE);
+        } else showPopup('Không thành công', res.message);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    async function triggerFormatSheet() {
+      showPopup('Đang định dạng...', 'Hệ thống đang áp dụng Dropdown và màu sắc phân tầng lên bảng tính Master...');
+      try {
+        const res = await apiPost({ action: 'adminFormatSheet', pin: ADMIN_PIN });
+        showPopup(res.ok ? 'Hoàn tất định dạng' : 'Không thành công', res.message);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    async function triggerSyncNow() {
+      showPopup('Đang đồng bộ...', 'Hệ thống đang sao lưu dữ liệu từ các file nguồn. Vui lòng đợi vài giây...');
+      try {
+        const res = await apiPost({ action: 'adminSyncNow', pin: ADMIN_PIN });
+        if (res.ok) {
+          const lines = (res.summary || []).map(s => s.ok ? `- ${s.tenNguon || s.maNguon}: +${s.added} mới, ${s.updated} cập nhật` : `- ${s.maNguon}: Lỗi (${s.error})`);
+          showPopup('Đồng bộ hoàn tất', 'Thời gian: ' + res.syncedAt + '\n' + (lines.join('\n') || 'Không có thay đổi mới.'));
+          await loadAdminData(CURRENT_PAGE);
+        } else showPopup('Đồng bộ không thành công', res.message);
+      } catch (err) { showPopup('Lỗi đồng bộ', err.message); }
+    }
+
+    async function handleAddSource() {
+      const source = {
+        maNguon: document.getElementById('newSrcCode').value.trim(),
+        tenNguon: document.getElementById('newSrcName').value.trim(),
+        urlOrId: document.getElementById('newSrcUrl').value.trim(),
+        tabName: document.getElementById('newSrcTab').value.trim()
+      };
+      try {
+        const res = await apiPost({ action: 'adminAddSource', pin: ADMIN_PIN, source });
+        showPopup(res.ok ? 'Đã thêm nguồn' : 'Không thể thêm', res.message);
+        if (res.ok) {
+          ['newSrcCode', 'newSrcName', 'newSrcUrl', 'newSrcTab'].forEach(id => document.getElementById(id).value = '');
+          await loadAdminData(CURRENT_PAGE);
+        }
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    async function toggleSource(maNguon, active) {
+      try {
+        const res = await apiPost({ action: 'adminToggleSource', pin: ADMIN_PIN, maNguon, active });
+        if (res.ok) await loadAdminData(CURRENT_PAGE);
+        else showPopup('Lỗi', res.message);
+      } catch (err) { showPopup('Lỗi kết nối', err.message); }
+    }
+
+    function exportRecordsCsv() {
+      const headers = [
+        'Khóa học', 'Timestamp', 'Đã làm thư chúc mừng', 'Mã số Gems', 'Họ và tên', 'Ngày sinh', 'Địa chỉ',
+        'Số Điện Thoại', 'Email', 'Tốt nghiệp', 'Team Đại Sứ', 'Hoàn thành 3 Level (Khai báo)',
+        'Đối chiếu 3 Level (Thực tế)', 'Chi tiết điểm 3 Level',
+        '5 máy Sứ Giả', 'Máy ghi danh HB', 'Kế Toán Xác nhận', 'ĐẠT HỌC BỔNG',
+        'CẤP THƯ CHÚC MỪNG', 'Tuần check tri ân', 'Đơn hàng', 'Ghi chú quản trị', 'Nguồn dữ liệu'
+      ];
+      const csvEscape = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+      const rows = [headers.map(csvEscape).join(',')];
+      PAGE_RECORDS.forEach(r => {
+        rows.push([
+          r.khoaHoc || 'K04', r.timestamp, r.daLamThu, r.maGems, r.hoTen, r.ngaySinh, r.diaChi,
+          r.soDienThoai, r.email, r.totNghiep, r.teamDaiSu, r.hoanThanh3Level,
+          r.ketQuaDoiChieu3Level, r.chiTietDiem3Level,
+          r.namMaySuGia, r.mayGhiDanh, r.keToanXacNhan, r.datHocBong,
+          r.capThuChucMung, r.tuanCheckTriAn, r.donHang, r.ghiChu, r.nguonDuLieu
+        ].map(csvEscape).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `DanhSach_HocBong_YSi_YHCT_Trang_${CURRENT_PAGE}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
