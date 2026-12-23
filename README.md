@@ -24,3 +24,9 @@
 - Tự động bật **Popup thông báo BTC** khi có Level chưa đạt, hiển thị đúng **danh sách phát video bài giảng** và **link trang thi lại** của từng Level chưa đạt kèm nút **Copy**, **Lưu ghi chú (.txt)** và **Thi lại ngay** + thông tin Zalo BTC (`0947214386 – Tú Quỳnh`).
 - Khi **ĐẠT ĐỦ 3 LEVEL**, hiển thị nút **Chụp Màn Hình Xác Nhận 3 Level (Gửi Quý Đại Sứ)** tự động xuất ảnh PNG sắc nét (tải về máy, chia sẻ hoặc nhấn giữ lưu ảnh ngay trên Zalo/điện thoại).
 - Gỡ bỏ cụm 2 logo tròn đặt cạnh nhau ở chân trang để chân trang gọn gàng hơn, giữ nguyên cụm nút Social có màu.
+
+## Nâng cấp v3.2 (Chân trang không logo + Tối ưu chịu tải đồng thời & tra cứu siêu nhanh chính xác)
+- Gỡ bỏ hoàn toàn 2 ảnh logo ở phần chân trang (thay bằng biểu tượng vector đồng bộ sắc nét trong cụm nút liên kết).
+- **Chỉ mục Hash 64 phân vùng (64-Bucket Cache)** + **Direct Query Cache (<10ms)** + **Cache cấu hình `CauHinh_HeThong`**: khi hàng trăm người truy cập và kiểm tra kết quả thi 3 Level cùng lúc, máy chủ không cần mở Google Sheet hay giải mã bảng lớn.
+- **Liên kết danh tính chéo (Cross-Level Identity Linking)**: nếu học viên thi Level 1 bằng Email và Level 2 bằng SĐT, hệ thống tự động liên kết chéo để trả về kết quả chính xác nhất.
+- **Làm mới Cache cuốn chiếu mỗi 5 phút** (TTL 30 phút) đảm bảo bộ nhớ đệm luôn nóng 100%, không bị hụt cache giờ cao điểm, kết hợp tự động thử lại 2 lần trên trình duyệt.

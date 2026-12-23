@@ -414,12 +414,20 @@
 
       <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
         <a href="https://gemsgroup.com.vn" target="_blank" rel="noopener" class="social-pill social-gems">
-          <img src="./assets/logo_gems_goc.png" alt="GEMS" class="w-5 h-5 rounded-full bg-white p-0.5 object-contain shadow-sm" />
+          <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5 text-[#0077E6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </span>
           <span>Website GEMS</span>
         </a>
 
         <a href="https://gemshealth.com.vn/" target="_blank" rel="noopener" class="social-pill social-limes">
-          <img src="./assets/logo_vien_limes_goc.png" alt="LIMES" class="w-5 h-5 rounded-full bg-white p-0.5 object-contain shadow-sm" />
+          <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5 text-[#0F766E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </span>
           <span>Viện Y Học Sự Sống</span>
         </a>
 
@@ -1344,8 +1352,28 @@
 
       try {
         const qs = new URLSearchParams({ action: 'checkExamProgress', phone, email, maGems, _t: String(Date.now()) });
-        const res = await fetch(`${apiUrl}?${qs.toString()}`, { cache: 'no-store' });
-        const data = await res.json();
+        const retryDelays = [1200, 2500];
+        let data = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+          try {
+            const res = await fetch(`${apiUrl}?${qs.toString()}`, { cache: 'no-store' });
+            data = await res.json();
+            if (data && data.retryable && attempt < retryDelays.length) {
+              banner.textContent = `Đang có nhiều học viên tra cứu cùng lúc, tự động thử lại (${attempt + 1}/${retryDelays.length})...`;
+              await new Promise(r => setTimeout(r, retryDelays[attempt]));
+              continue;
+            }
+            break;
+          } catch (e) {
+            lastErr = e;
+            if (attempt < retryDelays.length) {
+              banner.textContent = `Kết nối đang bận, tự động kiểm tra lại (${attempt + 1}/${retryDelays.length})...`;
+              await new Promise(r => setTimeout(r, retryDelays[attempt]));
+            }
+          }
+        }
+        if (!data) throw lastErr || new Error('Không kết nối được máy chủ tra cứu.');
         if (!data.ok) {
           banner.className = 'mt-3 text-xs font-bold px-3.5 py-2 rounded-xl bg-red-50 text-red-700';
           banner.textContent = data.message || 'Không thể kiểm tra kết quả thi lúc này.';
@@ -1355,7 +1383,7 @@
         applyExamResultToUI(data);
       } catch (err) {
         banner.className = 'mt-3 text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800';
-        banner.textContent = 'Máy chủ tra cứu đang bận. Bạn có thể chọn tiến độ 3 Level thủ công bên dưới và bấm Gửi hồ sơ bình thường.';
+        banner.textContent = 'Máy chủ tra cứu đang đông lượt truy cập. Bạn có thể đợi 3 giây bấm kiểm tra lại, hoặc chọn tiến độ 3 Level thủ công và bấm Gửi hồ sơ bình thường.';
       } finally {
         isCheckingExam = false;
         btn.disabled = false;
