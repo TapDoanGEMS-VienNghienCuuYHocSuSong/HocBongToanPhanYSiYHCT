@@ -225,10 +225,12 @@
           </div>
 
           <div>
-            <label for="f_hoTen" class="block text-sm gems-label mb-1.5">Họ và tên (Tự động viết IN HOA) <span class="text-red-500">*</span></label>
-            <input type="text" id="f_hoTen" required placeholder="Nhập họ và tên có dấu tiếng Việt"
+            <label for="f_hoTen" class="block text-sm gems-label mb-1.5">Họ và tên (Tự động chuẩn hóa chữ in thường có dấu cho Thư Chúc Mừng) <span class="text-red-500">*</span></label>
+            <input type="text" id="f_hoTen" required placeholder="Nhập họ và tên có dấu tiếng Việt (VD: Dương Thị Quỳnh)"
               oninput="handleFullNameInput(this)"
-              class="w-full px-4 py-2.5 rounded-xl gems-input uppercase font-bold tracking-wide" />
+              onblur="runAiSpellcheckName()"
+              class="w-full px-4 py-2.5 rounded-xl gems-input font-bold tracking-wide" />
+            <div id="certNamePreview" class="hidden mt-1.5 text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5"></div>
             <div id="nameSpellHint" class="hidden mt-1.5 text-xs rounded-lg bg-sky-50 border border-sky-200 px-3 py-2 text-[#004099]"></div>
           </div>
         </div>
@@ -384,6 +386,46 @@
             class="w-full px-4 py-3 rounded-xl gems-input text-sm font-medium"></textarea>
         </div>
 
+        <!-- Dòng 8: Nộp Ảnh Chân Dung -> Tự Động Chuyển Sang Mặc Áo Polo GEMS (Gemini AI) -->
+        <div class="rounded-2xl bg-gradient-to-br from-sky-50/95 via-white to-amber-50/70 border-2 border-sky-300/80 p-4 md:p-5 shadow-sm">
+          <div class="text-center">
+            <h3 class="text-sm md:text-base font-extrabold text-[#004099]">
+              Ảnh Chân Dung In Thư Chúc Mừng (Tự Động Chuyển Sang Mặc Áo GEMS)
+            </h3>
+            <p class="text-xs text-[#0057B8] mt-1">
+              Chọn 1 ảnh chân dung rõ mặt — hệ thống AI sẽ tự động chuyển trang phục sang áo đồng phục polo GEMS chuẩn để ghép vào Thư Chúc Mừng.
+            </p>
+          </div>
+
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-5">
+            <div class="flex flex-col items-center gap-2">
+              <label for="f_avatarFile" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0057B8] hover:bg-[#003B8E] text-white text-xs md:text-sm font-extrabold shadow cursor-pointer transition">
+                <span>Chọn Ảnh Chân Dung</span>
+              </label>
+              <input type="file" id="f_avatarFile" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)" />
+              <button type="button" id="btnRetryGemsPolo" onclick="triggerGemsPoloConvert()" class="hidden px-4 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow cursor-pointer">
+                Tạo lại ảnh mặc áo GEMS
+              </button>
+            </div>
+
+            <div id="avatarPreviewWrap" class="hidden flex items-center gap-4">
+              <div class="text-center">
+                <div class="text-[11px] font-bold text-slate-500 mb-1">Ảnh gốc</div>
+                <img id="imgOrigPreview" alt="Ảnh gốc" class="w-20 h-20 rounded-full object-cover border-2 border-sky-300 shadow-sm bg-white" />
+              </div>
+              <div class="text-sky-500 font-extrabold text-lg">→</div>
+              <div class="text-center">
+                <div class="text-[11px] font-extrabold text-amber-700 mb-1">Ảnh mặc áo GEMS</div>
+                <div class="relative w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 shadow-md">
+                  <img id="imgGemsPreview" alt="Ảnh mặc áo GEMS" class="w-full h-full rounded-full object-cover bg-white" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p id="avatarStatusMsg" class="hidden mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl"></p>
+        </div>
+
         <!-- Nút gửi nổi khối 3D -->
         <div class="pt-3 text-center">
           <button type="submit" id="btnSubmitForm" class="btn-ocean-3d text-white font-extrabold px-12 py-3.5 rounded-full text-base tracking-wide">
@@ -531,6 +573,10 @@
     let isSubmitting = false;
     let lastExamCheckData = null;
     let lastCertPngDataUrl = '';
+    let selectedRawAvatarB64 = '';
+    let generatedGemsAvatarDataUrl = '';
+    let generatedAvatarTempKey = '';
+    let isGeneratingAvatar = false;
 
     const LEVEL_RESOURCES = {
       L1: {
@@ -1729,40 +1775,184 @@ const OFFICIAL_AMBASSADORS = [
     }
 
     /* ==================== CHUẨN HÓA & KHÔI PHỤC HỒ SƠ CHỐNG MẤT DỮ LIỆU ==================== */
+    function toVietnameseTitleCase(raw) {
+      const clean = String(raw || '').replace(/^sứ\s+giả\s+/i, '').trim().replace(/\s+/g, ' ');
+      if (!clean) return '';
+      return clean
+        .toLocaleLowerCase('vi-VN')
+        .split(' ')
+        .map(w => (w ? w.charAt(0).toLocaleUpperCase('vi-VN') + w.slice(1) : ''))
+        .join(' ');
+    }
+
+    function formatSuGiaTitle(raw) {
+      const t = toVietnameseTitleCase(raw);
+      return t ? `Sứ giả ${t}` : '';
+    }
+
     function handleFullNameInput(input) {
-      const pos = input.selectionStart;
-      input.value = input.value.toUpperCase();
-      try { input.setSelectionRange(pos, pos); } catch (e) {}
-
-      const val = input.value.trim();
+      const valRaw = input.value;
+      const val = valRaw.trim();
       const hintEl = document.getElementById('nameSpellHint');
-      if (!val) { hintEl.classList.add('hidden'); return; }
+      const previewEl = document.getElementById('certNamePreview');
+      if (!val) {
+        hintEl.classList.add('hidden');
+        if (previewEl) previewEl.classList.add('hidden');
+        return;
+      }
 
-      const words = val.split(/\s+/);
-      const hasDiacritic = /[À-ỸĐ]/.test(val);
-      const suggested = words.map(w => VN_NAME_DICT[w] || w).join(' ');
+      const titleVal = toVietnameseTitleCase(val);
+      if (previewEl) {
+        previewEl.textContent = `Tên in trên Thư Chúc Mừng: Sứ giả ${titleVal}`;
+        previewEl.classList.remove('hidden');
+      }
+
+      const wordsUpper = val.toUpperCase().split(/\s+/);
+      const hasDiacritic = /[À-Ỹà-ỹĐđ]/.test(val);
+      const suggestedUpper = wordsUpper.map(w => VN_NAME_DICT[w] || w).join(' ');
+      const suggestedTitle = toVietnameseTitleCase(suggestedUpper);
       const msgs = [];
 
-      if (words.length < 2) msgs.push('Cần nhập đầy đủ cả Họ và Tên (ít nhất 2 từ).');
-      if (!hasDiacritic && val.length >= 4) msgs.push('Chưa thấy dấu tiếng Việt. Vui lòng gõ đầy đủ dấu để in chuẩn trên Thư chúc mừng.');
-      if (/\s{2,}/.test(input.value)) msgs.push('Có khoảng trắng thừa giữa các từ.');
+      if (wordsUpper.length < 2) msgs.push('Cần nhập đầy đủ cả Họ và Tên (ít nhất 2 từ).');
+      if (!hasDiacritic && val.length >= 4) msgs.push('Chưa thấy dấu tiếng Việt. Vui lòng gõ đầy đủ dấu để in chuẩn trên Thư Chúc Mừng.');
+      if (/\s{2,}/.test(valRaw)) msgs.push('Có khoảng trắng thừa giữa các từ.');
 
-      if (suggested !== val || msgs.length > 0) {
-        let html = msgs.join(' ');
-        if (suggested !== val) {
-          html += ` <button type="button" onclick="applyNameSuggestion('${suggested.replace(/'/g, "\\'")}')" class="ml-1 inline-block px-2.5 py-0.5 rounded-full bg-[#0057B8] text-white font-bold hover:bg-[#003B8E]">Đề xuất: ${suggested}</button>`;
+      if (suggestedTitle !== titleVal || msgs.length > 0) {
+        let htmlHint = msgs.join(' ');
+        if (suggestedTitle !== titleVal) {
+          htmlHint += ` <button type="button" onclick="applyNameSuggestion('${suggestedTitle.replace(/'/g, "\\'")}')" class="ml-1 inline-block px-2.5 py-0.5 rounded-full bg-[#0057B8] text-white font-bold hover:bg-[#003B8E] cursor-pointer">Sửa chuẩn: ${suggestedTitle}</button>`;
         }
-        hintEl.innerHTML = html;
+        hintEl.innerHTML = htmlHint;
         hintEl.classList.remove('hidden');
       } else {
-        hintEl.innerHTML = '<span class="text-emerald-700 font-bold">Họ và tên hợp lệ, rõ dấu tiếng Việt.</span>';
+        hintEl.innerHTML = '<span class="text-emerald-700 font-bold">Họ và tên hợp lệ, rõ dấu tiếng Việt chuẩn Thư Chúc Mừng.</span>';
         hintEl.classList.remove('hidden');
+      }
+    }
+
+    async function runAiSpellcheckName() {
+      const input = document.getElementById('f_hoTen');
+      const raw = input.value.trim();
+      if (!raw || raw.split(/\s+/).length < 2) return;
+
+      // Luôn chuẩn hóa ngay chữ in thường có dấu (Title Case) trên ô nhập
+      const localTitle = toVietnameseTitleCase(raw);
+      input.value = localTitle;
+      handleFullNameInput(input);
+
+      const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
+      if (!crUrl) return;
+      try {
+        const res = await fetch(`${crUrl}/api/spellcheck-name`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fullName: localTitle })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.correctedName) {
+          const hintEl = document.getElementById('nameSpellHint');
+          if (data.correctedName !== input.value.trim()) {
+            hintEl.innerHTML = `Gợi ý chính tả tiếng Việt chuẩn: <button type="button" onclick="applyNameSuggestion('${data.correctedName.replace(/'/g, "\\'")}')" class="ml-1 inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold hover:bg-emerald-700 cursor-pointer">Áp dụng: ${escapeHtml(data.correctedName)}</button>`;
+            hintEl.classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    }
+
+    /* ==================== XỬ LÝ NỘP ẢNH & ĐỔI ÁO POLO GEMS BẰNG GEMINI (CLOUD RUN) ==================== */
+    function resizeImageFileToDataUrl(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * ratio);
+            c.height = Math.round(img.height * ratio);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAvatarFileSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const st = document.getElementById('avatarStatusMsg');
+      const wrap = document.getElementById('avatarPreviewWrap');
+      try {
+        selectedRawAvatarB64 = await resizeImageFileToDataUrl(file, 900, 0.86);
+        document.getElementById('imgOrigPreview').src = selectedRawAvatarB64;
+        document.getElementById('imgGemsPreview').src = selectedRawAvatarB64;
+        wrap.classList.remove('hidden');
+
+        // Tạo sẵn bản nén nhỏ dự phòng (<=40KB) phòng trường hợp chưa kết nối Cloud Run
+        generatedGemsAvatarDataUrl = await resizeImageFileToDataUrl(file, 260, 0.72);
+        generatedAvatarTempKey = '';
+
+        const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
+        if (crUrl) {
+          await triggerGemsPoloConvert();
+        } else {
+          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 text-[#004099] border border-sky-200';
+          st.textContent = 'Đã nhận ảnh chân dung của bạn! Ảnh sẽ được tự động chuyển sang mặc áo GEMS khi hệ thống AI hoàn tất kết nối.';
+        }
+      } catch (err) {
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-red-50 text-red-700';
+        st.textContent = 'Không thể đọc file ảnh này. Vui lòng chọn ảnh JPG hoặc PNG khác.';
+      }
+    }
+
+    async function triggerGemsPoloConvert() {
+      if (!selectedRawAvatarB64 || isGeneratingAvatar) return;
+      const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
+      if (!crUrl) return;
+
+      isGeneratingAvatar = true;
+      const st = document.getElementById('avatarStatusMsg');
+      const retryBtn = document.getElementById('btnRetryGemsPolo');
+      st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-100 text-[#004099]';
+      st.textContent = 'Đang tự động chuyển sang mặc áo polo đồng phục GEMS (khoảng 5–10 giây)...';
+      retryBtn.classList.add('hidden');
+
+      try {
+        const fullName = document.getElementById('f_hoTen').value.trim();
+        const res = await fetch(`${crUrl}/api/generate-gems-avatar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: selectedRawAvatarB64, mimeType: 'image/jpeg', fullName })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.avatarDataUrl) {
+          generatedGemsAvatarDataUrl = data.avatarDataUrl;
+          generatedAvatarTempKey = data.tempKey || '';
+          document.getElementById('imgGemsPreview').src = data.hdDataUrl || data.avatarDataUrl;
+          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
+          st.textContent = 'Hoàn tất! Ảnh chân dung mặc áo đồng phục GEMS đã sẵn sàng để in lên Thư Chúc Mừng.';
+          retryBtn.classList.remove('hidden');
+        } else {
+          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+          st.textContent = (data && data.message) || 'Chưa tạo được áo GEMS lúc này — bạn có thể bấm tạo lại hoặc gửi hồ sơ với ảnh gốc.';
+          retryBtn.classList.remove('hidden');
+        }
+      } catch (err) {
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+        st.textContent = 'Kết nối AI đang bận, ảnh gốc của bạn vẫn được giữ an toàn để gửi hồ sơ.';
+        retryBtn.classList.remove('hidden');
+      } finally {
+        isGeneratingAvatar = false;
       }
     }
 
     function applyNameSuggestion(text) {
       const input = document.getElementById('f_hoTen');
-      input.value = text.replace(/\s+/g, ' ').trim().toUpperCase();
+      input.value = toVietnameseTitleCase(text);
       handleFullNameInput(input);
     }
 
@@ -1943,7 +2133,9 @@ const OFFICIAL_AMBASSADORS = [
         teamDaiSu: document.getElementById('f_teamDaiSu').value.trim(),
         hoanThanh3Level: document.getElementById('f_level').value,
         namMaySuGia: '',
-        mayGhiDanh: document.getElementById('f_mayGhiDanh').value.trim()
+        mayGhiDanh: document.getElementById('f_mayGhiDanh').value.trim(),
+        tenThuChucMung: formatSuGiaTitle(document.getElementById('f_hoTen').value.trim()),
+        avatarGemsDataUrl: generatedGemsAvatarDataUrl || ''
       };
 
       // Lưu dự phòng tạm thời trên máy trước khi gửi để không bao giờ mất dữ liệu nếu rớt mạng
@@ -1969,8 +2161,30 @@ const OFFICIAL_AMBASSADORS = [
           document.getElementById('recoveryBanner').classList.add('hidden');
           document.getElementById('k04RegForm').reset();
           ['nameSpellHint', 'phoneStatus', 'emailStatus', 'examCheckBanner', 'submitRetryNote', 'pass3LevelActionBox', 'missingLevelActionBox'].forEach(id => document.getElementById(id).classList.add('hidden'));
+          // Tự động tạo & lưu Thư Chúc Mừng trên Google Slides qua Cloud Run (chạy nền mượt mà)
+          const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
+          if (crUrl) {
+            fetch(`${crUrl}/api/create-certificate-slide`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                recordKey: data.recordKey || '',
+                phone: payloadData.soDienThoai,
+                fullName: payloadData.tenThuChucMung || payloadData.hoTen,
+                avatarDataUrl: generatedGemsAvatarDataUrl || '',
+                tempKey: generatedAvatarTempKey || ''
+              })
+            }).catch(() => {});
+          }
+          selectedRawAvatarB64 = '';
+          generatedGemsAvatarDataUrl = '';
+          generatedAvatarTempKey = '';
+          ['certNamePreview', 'avatarPreviewWrap', 'avatarStatusMsg', 'btnRetryGemsPolo'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+          });
           const examLine = data.examStatusLabel ? `\n\nĐối chiếu 3 Level: ${data.examStatusLabel}\n(${data.examSummary || ''})` : '';
-          showPopup('Đăng ký thành công', `Chúc mừng ${data.hoTen}!\nHồ sơ Học Bổng Toàn Phần Y Sĩ Y Học Cổ Truyền của bạn đã được ghi nhận an toàn vào hệ thống chính thức.${examLine}`);
+          showPopup('Đăng ký thành công', `Chúc mừng ${payloadData.tenThuChucMung || data.hoTen}!\nHồ sơ Học Bổng Toàn Phần Y Sĩ Y Học Cổ Truyền của bạn đã được ghi nhận an toàn vào hệ thống chính thức.${examLine}`);
         } else {
           if (data.duplicate) {
             try { localStorage.removeItem(PENDING_DRAFT_KEY); } catch (e) {}
