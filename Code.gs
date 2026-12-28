@@ -94,6 +94,10 @@ function onOpen() {
     .addItem('Cài đặt tự động sao lưu & làm mới Cache', 'caiDatTriggerTuDong')
     .addItem('Tắt tự động định kỳ', 'xoaTriggerTuDong')
     .addSeparator()
+    .addItem('Cấu hình Cloud Run tự sửa & cảnh báo Gmail', 'cauHinhCloudRunVaGmail')
+    .addItem('Kiểm tra sức khỏe Cloud Run + Apps Script', 'kiemTraSucKhoeCloudRunSongSong')
+    .addItem('Cài đặt giám sát tự động 15 phút (Cloud Run + Gmail)', 'caiDatGiamSatCloudRun15Phut')
+    .addSeparator()
     .addItem('Chuẩn hóa mã Đại Sứ (0315DS Lê Ngọc Diễm Châu)', 'chuanHoaMaDaiSuToanHeThong')
     .addItem('Khởi tạo / Kiểm tra cấu trúc bảng', 'khoiTaoCauTrucBang')
     .addToUi();
@@ -962,6 +966,7 @@ function doGet(e) {
     if (action === 'lookupAmbassadorByPhone') return jsonResponse_(handleLookupAmbassadorByPhone_(params.phone));
     return jsonResponse_({ ok: false, message: 'Hành động không hợp lệ.' });
   } catch (err) {
+    reportErrorAndAutoHeal_('doGet:' + String(action || ''), err, params || {});
     return jsonResponse_({ ok: false, message: err.message });
   }
 }
@@ -995,6 +1000,7 @@ function doPost(e) {
     if (action === 'adminToggleSource') return jsonResponse_(handleAdminToggleSource_(payload.maNguon, payload.active));
     return jsonResponse_({ ok: false, message: 'Hành động không được hỗ trợ.' });
   } catch (err) {
+    reportErrorAndAutoHeal_('doPost:' + String((e && e.postData && e.postData.contents || '').slice(0, 120)), err, {});
     return jsonResponse_({ ok: false, message: 'Lỗi xử lý máy chủ: ' + err.message });
   }
 }
@@ -1425,6 +1431,164 @@ function triggerCongratulationLetterAndEmail_(row, recordKey) {
     }
   }
   return { slideUrl: slideUrl, emailSent: emailSent, note: emailSent ? '' : 'Chưa có email hợp lệ để gửi Thư chúc mừng.' };
+}
+
+/* ==================== SONG SONG CLOUD RUN TỰ SỬA + CẢNH BÁO GMAIL ==================== */
+const DEFAULT_AUTOHEAL_CLOUDRUN_URL_ = 'https://limes-autoheal-z573zhtvaq-as.a.run.app';
+const DEFAULT_HOCBONG_CLOUDRUN_URL_ = 'https://gems-hocbong-api-112829855860.asia-southeast1.run.app';
+
+function cauHinhCloudRunVaGmail() {
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getScriptProperties();
+  const curUrl = props.getProperty('CLOUDRUN_AUTOHEAL_URL') || DEFAULT_AUTOHEAL_CLOUDRUN_URL_;
+  const r1 = ui.prompt('URL Cloud Run tự sửa lỗi', 'Dán URL dịch vụ Cloud Run tự sửa (để trống dùng mặc định: ' + curUrl + '):', ui.ButtonSet.OK_CANCEL);
+  if (r1.getSelectedButton() !== ui.Button.OK) return;
+  const url = String(r1.getResponseText() || curUrl).trim().replace(/\/+$/, '');
+
+  const r2 = ui.prompt('Khóa bảo mật AUTO_HEAL_SECRET', 'Dán đúng chuỗi AUTO_HEAL_SECRET của dịch vụ limes-autoheal:', ui.ButtonSet.OK_CANCEL);
+  if (r2.getSelectedButton() !== ui.Button.OK) return;
+  const secret = String(r2.getResponseText() || props.getProperty('CLOUDRUN_AUTOHEAL_SECRET') || '').trim();
+
+  const curMail = props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail();
+  const r3 = ui.prompt('Gmail nhận báo lỗi tự động', 'Nhập địa chỉ Gmail nhận thông báo lỗi (để trống dùng: ' + curMail + '):', ui.ButtonSet.OK_CANCEL);
+  if (r3.getSelectedButton() !== ui.Button.OK) return;
+  const alertEmail = String(r3.getResponseText() || curMail).trim();
+
+  props.setProperties({
+    CLOUDRUN_AUTOHEAL_URL: url,
+    CLOUDRUN_AUTOHEAL_SECRET: secret,
+    ADMIN_ALERT_EMAIL: alertEmail
+  });
+  ui.alert('Đã lưu cấu hình Cloud Run tự sửa & cảnh báo Gmail!\nURL: ' + url + '\nGmail nhận báo lỗi: ' + alertEmail);
+}
+
+function reportErrorAndAutoHeal_(stage, err, context) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const errMsg = String((err && err.stack) || (err && err.message) || err || 'Lỗi không xác định').slice(0, 1200);
+    const cache = CacheService.getScriptCache();
+    const throttleKey = 'HB_ERR_' + Utilities.base64EncodeWebSafe(String(stage).slice(0, 40)).slice(0, 32);
+    if (cache.get(throttleKey)) return;
+    cache.put(throttleKey, '1', 900); // Chống gửi trùng trong 15 phút
+
+    // 1. Gọi Cloud Run tự chẩn đoán & sửa lỗi song song
+    let healInfo = 'Chưa gọi Cloud Run (thiếu cấu hình)';
+    const baseUrl = String(props.getProperty('CLOUDRUN_AUTOHEAL_URL') || DEFAULT_AUTOHEAL_CLOUDRUN_URL_).replace(/\/+$/, '');
+    const secret = String(props.getProperty('CLOUDRUN_AUTOHEAL_SECRET') || '').trim();
+    if (baseUrl) {
+      try {
+        const resp = UrlFetchApp.fetch(baseUrl + '/api/auto-heal', {
+          method: 'post',
+          contentType: 'application/json',
+          headers: secret ? { 'X-AutoHeal-Secret': secret } : {},
+          muteHttpExceptions: true,
+          payload: JSON.stringify({
+            source: 'Học Bổng Y Sĩ YHCT (Apps Script)',
+            level: 'Học Bổng',
+            code: 'HB-ERR',
+            message: stage + ' :: ' + errMsg.slice(0, 400),
+            phone: String((context && (context.phone || context.soDienThoai)) || ''),
+            email: String((context && context.email) || ''),
+            name: String((context && context.hoTen) || '')
+          })
+        });
+        healInfo = 'HTTP ' + resp.getResponseCode() + ' · ' + resp.getContentText().slice(0, 300);
+      } catch (crErr) {
+        healInfo = 'Lỗi gọi Cloud Run (đang dùng Apps Script dự phòng): ' + crErr.message;
+      }
+    }
+
+    // 2. Ghi nhật ký & gửi báo cáo tự động qua Gmail
+    try { ghiNhatKy_('AUTO_HEAL', stage, 0, 0, 'LỖI', errMsg.slice(0, 400) + ' | CloudRun: ' + healInfo.slice(0, 200)); } catch (_) {}
+    const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail() || '').trim();
+    if (to) {
+      MailApp.sendEmail(
+        to,
+        '[GEMS Học Bổng] Cảnh báo lỗi & Kết quả Cloud Run tự sửa (' + stage + ')',
+        'Thời điểm: ' + formatNow_() + '\n' +
+        'Công đoạn: ' + stage + '\n' +
+        'Chi tiết lỗi:\n' + errMsg + '\n\n' +
+        'Phản hồi Cloud Run tự sửa:\n' + healInfo + '\n\n' +
+        'Hệ thống Apps Script dự phòng vẫn đang hoạt động song song.'
+      );
+    }
+  } catch (_) {}
+}
+
+function kiemTraSucKhoeCloudRunSongSong() {
+  const res = giamSatCloudRunVaGmailDinhKy_(false);
+  SpreadsheetApp.getUi().alert(res.summary);
+}
+
+function caiDatGiamSatCloudRun15Phut() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'giamSatCloudRunVaGmailDinhKy_') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('giamSatCloudRunVaGmailDinhKy_').timeBased().everyMinutes(15).create();
+  SpreadsheetApp.getUi().alert('Đã bật lịch giám sát tự động mỗi 15 phút cho Cloud Run (gems-hocbong-api & limes-autoheal) + gửi cảnh báo qua Gmail khi có sự cố!');
+}
+
+function giamSatCloudRunVaGmailDinhKy_(silent) {
+  const props = PropertiesService.getScriptProperties();
+  const autoHealUrl = String(props.getProperty('CLOUDRUN_AUTOHEAL_URL') || DEFAULT_AUTOHEAL_CLOUDRUN_URL_).replace(/\/+$/, '');
+  const secret = String(props.getProperty('CLOUDRUN_AUTOHEAL_SECRET') || '').trim();
+  const hbUrl = String(getConfigMap_().CLOUD_RUN_API_URL || DEFAULT_HOCBONG_CLOUDRUN_URL_).replace(/\/+$/, '');
+
+  const lines = [];
+  let hasIssue = false;
+
+  try {
+    const r1 = UrlFetchApp.fetch(hbUrl + '/health', { muteHttpExceptions: true });
+    const ok1 = r1.getResponseCode() === 200;
+    if (!ok1) hasIssue = true;
+    lines.push('1. Cloud Run Học Bổng (gems-hocbong-api): HTTP ' + r1.getResponseCode() + (ok1 ? ' (BÌNH THƯỜNG)' : ' (LỖI)'));
+  } catch (e) {
+    hasIssue = true;
+    lines.push('1. Cloud Run Học Bổng: LỖI KẾT NỐI (' + e.message + ')');
+  }
+
+  try {
+    const r2 = UrlFetchApp.fetch(autoHealUrl + '/health', { muteHttpExceptions: true });
+    const ok2 = r2.getResponseCode() === 200;
+    if (!ok2) hasIssue = true;
+    lines.push('2. Cloud Run Tự Sửa (limes-autoheal /health): HTTP ' + r2.getResponseCode() + (ok2 ? ' (BÌNH THƯỜNG)' : ' (LỖI)'));
+  } catch (e) {
+    hasIssue = true;
+    lines.push('2. Cloud Run Tự Sửa: LỖI KẾT NỐI (' + e.message + ')');
+  }
+
+  if (secret) {
+    try {
+      const r3 = UrlFetchApp.fetch(autoHealUrl + '/api/status', {
+        method: 'get',
+        headers: { 'X-AutoHeal-Secret': secret },
+        muteHttpExceptions: true
+      });
+      const ok3 = r3.getResponseCode() === 200;
+      if (!ok3) hasIssue = true;
+      lines.push('3. Kiểm tra toàn hệ thống (/api/status): HTTP ' + r3.getResponseCode() + (ok3 ? ' (ĐÃ CẬP NHẬT SHEET)' : ' (LỖI)'));
+    } catch (e) {
+      hasIssue = true;
+      lines.push('3. Kiểm tra /api/status: LỖI (' + e.message + ')');
+    }
+  } else {
+    lines.push('3. Khóa AUTO_HEAL_SECRET: Chưa cấu hình (chạy menu "Cấu hình Cloud Run tự sửa & cảnh báo Gmail").');
+  }
+
+  lines.push('4. Apps Script dự phòng: HOẠT ĐỘNG BÌNH THƯỜNG');
+  const summary = lines.join('\n');
+
+  if (hasIssue && silent !== false) {
+    const cache = CacheService.getScriptCache();
+    if (!cache.get('HB_HEALTH_ALERT')) {
+      cache.put('HB_HEALTH_ALERT', '1', 1800);
+      const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail() || '').trim();
+      if (to) {
+        MailApp.sendEmail(to, '[GEMS Học Bổng] Cảnh báo sức khỏe Cloud Run', 'Thời điểm: ' + formatNow_() + '\n\n' + summary);
+      }
+    }
+  }
+  return { ok: !hasIssue, summary: summary };
 }
 
 function handleAdminAddSource_(source) {
