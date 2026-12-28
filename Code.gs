@@ -1147,7 +1147,7 @@ function handlePublicRegistrationHighScale_(data, clientRequestId) {
       examCheck.statusLabel,
       examCheck.summaryText,
       activeCohort,
-      String(data.tenThuChucMung || formatSuGiaTitle_(fullName)).trim(),
+      '', // Tên Thư Chúc Mừng chỉ tự động gắn "Sứ giả " sau khi Kế toán duyệt xong
       String(data.avatarGemsDataUrl || '').slice(0, 48000),
       '',
       data.avatarGemsDataUrl ? 'ĐÃ NỘP ẢNH ÁO GEMS' : 'CHƯA CÓ ẢNH'
@@ -1325,6 +1325,7 @@ function handleAdminUpdateRow_(recordKey, updates) {
       keToanXacNhan: 13, datHocBong: 14, capThuChucMung: 15, tuanCheckTriAn: 16, donHang: 17, ghiChu: 18,
       ketQuaDoiChieu3Level: 23, chiTietDiem3Level: 24, khoaHoc: 25
     };
+    const wasApprovedBefore = isAccountantApproved_(row[13], row[14]);
     Object.keys(fieldMap).forEach(function (k) {
       if (updates[k] !== undefined) {
         let val = updates[k];
@@ -1337,14 +1338,93 @@ function handleAdminUpdateRow_(recordKey, updates) {
       }
     });
 
+    const isApprovedNow = isAccountantApproved_(row[13], row[14]);
+    let autoLetterNote = '';
+    if (isApprovedNow && !wasApprovedBefore) {
+      // Sau khi Kế toán duyệt xong mới gắn danh xưng "Sứ giả " vào Tên Thư Chúc Mừng, tự tạo Thư Chúc Mừng & gửi email
+      const suGiaName = formatSuGiaTitle_(row[3]);
+      if (suGiaName) row[26] = suGiaName;
+      const autoRes = triggerCongratulationLetterAndEmail_(row, keyClean);
+      if (autoRes && autoRes.slideUrl) row[28] = autoRes.slideUrl;
+      if (autoRes && autoRes.emailSent) {
+        row[15] = 'Đã gửi thư chúc mừng';
+        autoLetterNote = ' Đã tự động tạo Thư chúc mừng ("' + suGiaName + '") và gửi qua email.';
+      } else if (autoRes && autoRes.note) {
+        autoLetterNote = ' ' + autoRes.note;
+      }
+    }
+
     const nowStr = formatNow_();
     row[21] = 'Đã khóa bởi Admin';
     row[22] = nowStr;
     targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
-    return { ok: true, message: 'Đã lưu thay đổi và khóa bảo vệ dữ liệu quản trị!' };
+    return { ok: true, message: 'Đã lưu thay đổi và khóa bảo vệ dữ liệu quản trị!' + autoLetterNote };
   } finally {
     lock.releaseLock();
   }
+}
+
+function isAccountantApproved_(keToanVal, datHocBongVal) {
+  const kt = String(keToanVal || '').trim().toLowerCase();
+  const dh = String(datHocBongVal || '').trim().toUpperCase();
+  if (dh === 'ĐẠT HỌC BỔNG') return true;
+  return /^(đã duyệt|da duyet|đã xác nhận|da xac nhan|đạt|dat|ok|yes|true|đủ|du)/.test(kt);
+}
+
+/** Sau khi Kế toán duyệt: gọi Cloud Run tạo Thư Chúc Mừng với danh xưng "Sứ giả ..." và gửi email tự động cho học viên. */
+function triggerCongratulationLetterAndEmail_(row, recordKey) {
+  const suGiaName = String(row[26] || formatSuGiaTitle_(row[3])).trim();
+  const phone = normalizePhone_(row[6]);
+  const email = String(row[7] || '').trim();
+  const avatarDataUrl = String(row[27] || '').trim();
+  let slideUrl = String(row[28] || '').trim();
+  let emailSent = false;
+
+  try {
+    const cfg = getConfigMap_();
+    const crUrl = String(cfg.CLOUD_RUN_API_URL || 'https://gems-hocbong-api-112829855860.asia-southeast1.run.app').replace(/\/+$/, '');
+    if (crUrl && !slideUrl) {
+      const resp = UrlFetchApp.fetch(crUrl + '/api/create-certificate-slide', {
+        method: 'post',
+        contentType: 'application/json',
+        muteHttpExceptions: true,
+        payload: JSON.stringify({
+          recordKey: recordKey || '',
+          phone: phone,
+          fullName: suGiaName,
+          avatarDataUrl: avatarDataUrl
+        })
+      });
+      if (resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
+        const parsed = JSON.parse(resp.getContentText() || '{}');
+        slideUrl = String(parsed.slideUrl || parsed.pdfUrl || parsed.url || '').trim();
+      }
+    }
+  } catch (e) {}
+
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    try {
+      const subject = 'Chúc mừng ' + suGiaName + ' đạt Học Bổng Toàn Phần Y Sĩ Y Học Cổ Truyền – Tập đoàn GEMS & Viện LIMES';
+      const body = [
+        'Kính gửi ' + suGiaName + ',',
+        '',
+        'Tập đoàn GEMS và Viện Nghiên Cứu Y Học Sự Sống (LIMES) trân trọng chúc mừng Quý học viên đã hoàn tất xét duyệt hồ sơ và chính thức nhận Học Bổng Toàn Phần Y Sĩ Y Học Cổ Truyền.',
+        slideUrl ? '\nLink xem và tải Thư Chúc Mừng của Quý học viên:\n' + slideUrl : '',
+        '',
+        'Nếu cần hỗ trợ thêm, Quý học viên vui lòng liên hệ:',
+        '• Hotline: 0972 972 817',
+        '• Zalo OA Viện Nghiên Cứu Y Học Sự Sống: https://zalo.me/3283218464434473668',
+        '',
+        'Trân trọng,',
+        'Tập đoàn GEMS & Viện Nghiên Cứu Y Học Sự Sống (LIMES)'
+      ].join('\n');
+      MailApp.sendEmail(email, subject, body);
+      emailSent = true;
+    } catch (e) {
+      return { slideUrl: slideUrl, emailSent: false, note: 'Lỗi gửi email: ' + e.message };
+    }
+  }
+  return { slideUrl: slideUrl, emailSent: emailSent, note: emailSent ? '' : 'Chưa có email hợp lệ để gửi Thư chúc mừng.' };
 }
 
 function handleAdminAddSource_(source) {
