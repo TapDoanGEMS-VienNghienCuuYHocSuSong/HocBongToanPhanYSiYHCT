@@ -1436,6 +1436,15 @@ function triggerCongratulationLetterAndEmail_(row, recordKey) {
 /* ==================== SONG SONG CLOUD RUN TỰ SỬA + CẢNH BÁO GMAIL ==================== */
 const DEFAULT_AUTOHEAL_CLOUDRUN_URL_ = 'https://limes-autoheal-z573zhtvaq-as.a.run.app';
 const DEFAULT_HOCBONG_CLOUDRUN_URL_ = 'https://gems-hocbong-api-112829855860.asia-southeast1.run.app';
+const DEFAULT_ALERT_EMAIL_ = 'gemshealthmarketing@gmail.com';
+
+function getDefaultAlertEmail_() {
+  try {
+    const e = Session.getEffectiveUser().getEmail();
+    if (e) return e;
+  } catch (_) {}
+  return DEFAULT_ALERT_EMAIL_;
+}
 
 function cauHinhCloudRunVaGmail() {
   const ui = SpreadsheetApp.getUi();
@@ -1449,7 +1458,7 @@ function cauHinhCloudRunVaGmail() {
   if (r2.getSelectedButton() !== ui.Button.OK) return;
   const secret = String(r2.getResponseText() || props.getProperty('CLOUDRUN_AUTOHEAL_SECRET') || '').trim();
 
-  const curMail = props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail();
+  const curMail = props.getProperty('ADMIN_ALERT_EMAIL') || getDefaultAlertEmail_();
   const r3 = ui.prompt('Gmail nhận báo lỗi tự động', 'Nhập địa chỉ Gmail nhận thông báo lỗi (để trống dùng: ' + curMail + '):', ui.ButtonSet.OK_CANCEL);
   if (r3.getSelectedButton() !== ui.Button.OK) return;
   const alertEmail = String(r3.getResponseText() || curMail).trim();
@@ -1500,7 +1509,7 @@ function reportErrorAndAutoHeal_(stage, err, context) {
 
     // 2. Ghi nhật ký & gửi báo cáo tự động qua Gmail
     try { ghiNhatKy_('AUTO_HEAL', stage, 0, 0, 'LỖI', errMsg.slice(0, 400) + ' | CloudRun: ' + healInfo.slice(0, 200)); } catch (_) {}
-    const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail() || '').trim();
+    const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || getDefaultAlertEmail_() || '').trim();
     if (to) {
       MailApp.sendEmail(
         to,
@@ -1582,7 +1591,7 @@ function giamSatCloudRunVaGmailDinhKy_(silent) {
     const cache = CacheService.getScriptCache();
     if (!cache.get('HB_HEALTH_ALERT')) {
       cache.put('HB_HEALTH_ALERT', '1', 1800);
-      const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || Session.getEffectiveUser().getEmail() || '').trim();
+      const to = String(props.getProperty('ADMIN_ALERT_EMAIL') || getDefaultAlertEmail_() || '').trim();
       if (to) {
         MailApp.sendEmail(to, '[GEMS Học Bổng] Cảnh báo sức khỏe Cloud Run', 'Thời điểm: ' + formatNow_() + '\n\n' + summary);
       }
