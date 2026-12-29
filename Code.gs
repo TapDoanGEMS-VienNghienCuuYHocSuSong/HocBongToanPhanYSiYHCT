@@ -988,6 +988,7 @@ function doPost(e) {
     if (action === 'ambassadorUpdateAvatar') return jsonResponse_(handleAmbassadorUpdateAvatar_(payload));
     if (action === 'ambassadorUpdateMachines') return jsonResponse_(handleAmbassadorUpdateMachines_(payload));
     if (action === 'ambassadorAutoVerify') return jsonResponse_(handleAmbassadorAutoVerify_(payload));
+    if (action === 'ambassadorRegisterLearner') return jsonResponse_(handleAmbassadorRegisterLearner_(payload));
     if (action === 'adminLogin') {
       const ok = verifyAdminPin_(payload.pin);
       return jsonResponse_({ ok: ok, message: ok ? 'Đăng nhập quản trị thành công.' : 'Mã PIN quản trị chưa chính xác.' });
@@ -2102,6 +2103,7 @@ function handleAmbassadorUpdateMachines_(payload) {
     if (payload.namMaySuGia !== undefined) row[11] = String(payload.namMaySuGia || '').trim();
     if (payload.mayGhiDanh !== undefined) row[12] = String(payload.mayGhiDanh || '').trim();
     if (payload.keToanXacNhan !== undefined) row[13] = String(payload.keToanXacNhan || '').trim();
+    if (payload.tuanCheckTriAn !== undefined) row[16] = String(payload.tuanCheckTriAn || '').trim();
     if (payload.donHang !== undefined) row[17] = String(payload.donHang || '').trim();
     if (payload.ghiChu !== undefined) row[18] = String(payload.ghiChu || '').trim();
     row[22] = formatNow_();
@@ -2109,6 +2111,105 @@ function handleAmbassadorUpdateMachines_(payload) {
     targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
     ghiNhatKy_('DAI_SU', 'CAP_NHAT_MAY', 0, 1, 'THÀNH CÔNG', amb.code + ' cập nhật máy cho ' + row[3]);
     return { ok: true, message: 'Đã lưu cập nhật danh sách máy lắp đặt vào Google Sheet!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Đại Sứ tự đăng ký mới hồ sơ học viên thuộc nhóm mình (ghi rõ tình trạng lắp máy & tri ân). */
+function handleAmbassadorRegisterLearner_(payload) {
+  const login = handleLookupAmbassadorByPhone_(payload.ambPhone || payload.phone);
+  if (!login.found || !login.ambassador) return { ok: false, message: 'Phiên Đại Sứ không hợp lệ. Vui lòng đăng nhập lại.' };
+  const amb = login.ambassador;
+  const d = payload.data || {};
+
+  const fullName = String(d.hoTen || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const phone = normalizePhone_(d.soDienThoai);
+  const email = String(d.email || '').trim().toLowerCase();
+  if (!fullName || fullName.split(/\s+/).length < 2) {
+    return { ok: false, message: 'Vui lòng nhập đầy đủ Họ và tên khai sinh có dấu tiếng Việt.' };
+  }
+  if (!/^0\d{9,10}$/.test(phone)) {
+    return { ok: false, message: 'Số điện thoại học viên chưa hợp lệ (phải có 10–11 số và bắt đầu bằng số 0).' };
+  }
+  if (email && !/^[a-z0-9._%+-]+@gmail\.com$/i.test(email)) {
+    return { ok: false, message: 'Vui lòng nhập đúng địa chỉ Email có đuôi @gmail.com.' };
+  }
+
+  const branchTag = amb.isLeader ? ' (Tổng Đại Sứ)' : (amb.branchPrefix ? (' (' + amb.branchPrefix + 'TSGEMS)') : '');
+  const ambTeamStd = standardizeTeamDaiSu_(d.teamDaiSu || (amb.code + ' - ' + amb.fullName + branchTag));
+  const maGems = standardizeSuGiaCode_(d.maGems, fullName, ambTeamStd);
+  const cohort = String(d.khoaHoc || getDefaultCohort_()).trim().toUpperCase();
+  const examCheck = checkLearnerExamProgress_(phone, email, maGems, fullName, null, true);
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, message: 'Hệ thống đang bận, vui lòng thử lại sau 3 giây.' };
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const writeShard = getActiveWriteShard_(ss);
+
+    // Kiểm tra trùng SĐT trong cùng khóa
+    if (writeShard.getLastRow() > 1) {
+      const hits = writeShard.getRange(2, 7, writeShard.getLastRow() - 1, 1)
+        .createTextFinder(phone).matchEntireCell(true).findAll();
+      for (let h = 0; h < hits.length; h++) {
+        const hitRow = hits[h].getRow();
+        const hitCohort = String(writeShard.getRange(hitRow, 26).getDisplayValue() || 'K04').trim().toUpperCase();
+        if (hitCohort === cohort) {
+          return { ok: false, duplicate: true, message: 'Số điện thoại ' + phone + ' đã có trong danh sách khóa ' + cohort + ' (Dòng ' + hitRow + ').' };
+        }
+      }
+    }
+
+    const nowStr = formatNow_();
+    const recordKey = buildRecordKey_('DS_' + cohort, phone, fullName, nowStr);
+    const tinhTrangLap = String(d.tinhTrangLap || 'Chờ kiểm tra').trim();
+    const tinhTrangTriAn = String(d.tinhTrangTriAn || '').trim();
+    const xacNhanMay = tinhTrangLap + (tinhTrangTriAn ? ' · ' + tinhTrangTriAn : '');
+    const avatarUrl = d.avatarGemsDataUrl ? saveAvatarToDriveUrl_(d.avatarGemsDataUrl, phone, fullName) : '';
+
+    const newRow = [
+      nowStr,
+      'Chưa làm',
+      maGems,
+      fullName,
+      d.ngaySinh ? ("'" + String(d.ngaySinh).trim()) : '',
+      String(d.diaChi || '').trim(),
+      "'" + phone,
+      email,
+      String(d.totNghiep || '').trim(),
+      ambTeamStd,
+      String(d.hoanThanh3Level || examCheck.suggestedDropdown || '').trim(),
+      String(d.namMaySuGia || '').trim(),
+      String(d.mayGhiDanh || '').trim(),
+      xacNhanMay,
+      'Chờ xét duyệt',
+      'Chưa cấp',
+      tinhTrangTriAn,
+      String(d.donHang || '').trim(),
+      String(d.ghiChu || '').trim(),
+      recordKey,
+      'Cổng Đại Sứ (' + amb.code + ')',
+      'Chưa sửa',
+      nowStr,
+      examCheck.statusLabel,
+      examCheck.summaryText,
+      cohort,
+      '',
+      avatarUrl,
+      '',
+      avatarUrl ? 'ĐÃ NỘP ẢNH HỒ SƠ' : 'CHƯA CÓ ẢNH'
+    ];
+
+    writeShard.appendRow(newRow);
+    ghiNhatKy_('DAI_SU', 'DANG_KY_HOC_VIEN', 1, 0, 'THÀNH CÔNG', amb.code + ' đăng ký ' + fullName + ' (' + maGems + ')');
+    return {
+      ok: true,
+      message: 'Đã đăng ký thành công hồ sơ học viên ' + fullName + ' (' + maGems + ') vào khóa ' + cohort + '!',
+      recordKey: recordKey,
+      maGems: maGems,
+      examStatusLabel: examCheck.statusLabel
+    };
   } finally {
     lock.releaseLock();
   }

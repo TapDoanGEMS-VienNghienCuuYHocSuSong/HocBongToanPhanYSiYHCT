@@ -156,6 +156,10 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="openRegisterLearnerModal()"
+            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow-md cursor-pointer">
+            + Đăng Ký Học Viên Mới
+          </button>
           <a id="btnOpenMasterSlides" href="https://docs.google.com/presentation/d/1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs/edit" target="_blank" rel="noopener"
             class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow">
             Mở Kho Google Slides
@@ -166,6 +170,21 @@
           <button type="button" onclick="logoutAmbassador()" class="px-4 py-2.5 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
             Đăng xuất
           </button>
+        </div>
+      </div>
+
+      <!-- Thanh liên hệ hỗ trợ đối chiếu đơn hàng / tri ân -->
+      <div class="rounded-2xl bg-gradient-to-r from-sky-50 via-white to-amber-50 border-2 border-sky-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="text-sm md:text-base font-bold text-[#00347A]">
+          Cần đối chiếu đơn hàng, tình trạng lắp máy hoặc tri ân: <span class="text-[#0057B8] font-extrabold">0988 028 817 – Trợ lý của Ruby (Ms Ánh)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="tel:0988028817" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-extrabold shadow">
+            📞 Gọi 0988 028 817
+          </a>
+          <a href="https://zalo.me/0988028817" target="_blank" rel="noopener" class="px-4 py-1.5 rounded-full bg-[#0068FF] hover:bg-[#0052CC] text-white text-xs md:text-sm font-extrabold shadow">
+            Nhắn Zalo Ms Ánh
+          </a>
         </div>
       </div>
 
@@ -242,6 +261,165 @@
 
   <!-- Input ẩn để Đại Sứ tải ảnh bổ sung đổi áo GEMS cho học viên chưa có ảnh -->
   <input type="file" id="hiddenAvatarUpload" accept="image/*" class="hidden" onchange="handleAmbassadorUploadAvatar(event)" />
+
+  <!-- Modal Đại Sứ Tự Đăng Ký Hồ Sơ Học Viên Mới -->
+  <div id="registerLearnerModal" class="fixed inset-0 z-[178] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-[98vw] my-auto shadow-2xl border-2 border-emerald-300 overflow-hidden">
+      <div class="ocean-header text-white px-6 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-xl md:text-2xl font-extrabold uppercase tracking-wide">Đăng Ký Hồ Sơ Học Viên Mới</h3>
+          <div id="regAmbTag" class="text-xs md:text-sm text-sky-100 font-semibold mt-0.5"></div>
+        </div>
+        <button type="button" onclick="closeRegisterLearnerModal()" aria-label="Đóng"
+          class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white text-lg font-extrabold flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <form id="ambRegLearnerForm" onsubmit="submitAmbassadorRegisterLearner(event)" class="p-5 md:p-7 max-h-[75vh] overflow-y-auto space-y-5 bg-slate-50/70" autocomplete="off">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="reg_hoTen" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Họ và tên khai sinh học viên <span class="text-red-500">*</span></label>
+            <input type="text" id="reg_hoTen" required placeholder="Nhập họ tên có dấu tiếng Việt"
+              oninput="autoFillRegMaGems()"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-bold" />
+          </div>
+          <div>
+            <label for="reg_maGems" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Mã số Sứ Giả GEMS (tự động tạo)</label>
+            <input type="text" id="reg_maGems" placeholder="Tự động tạo theo quy tắc chung"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-extrabold uppercase text-[#0057B8]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="reg_soDienThoai" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Số điện thoại <span class="text-red-500">*</span></label>
+            <input type="tel" id="reg_soDienThoai" required placeholder="09xxxxxxxx"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-bold" />
+          </div>
+          <div>
+            <label for="reg_email" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Email (@gmail.com) <span class="text-red-500">*</span></label>
+            <input type="email" id="reg_email" required placeholder="ten@gmail.com"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-semibold" />
+          </div>
+          <div>
+            <label for="reg_ngaySinh" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Ngày tháng năm sinh</label>
+            <input type="text" id="reg_ngaySinh" placeholder="DD/MM/YYYY"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-semibold" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 border border-sky-200 p-3.5">
+          <button type="button" onclick="checkRegLearner3Level()" id="btnRegCheck3L"
+            class="px-5 py-2 rounded-full bg-[#0057B8] hover:bg-[#003B8E] text-white text-sm font-extrabold shadow cursor-pointer">
+            Kiểm tra kết quả thi 3 Level ngay
+          </button>
+          <span id="regExamResultText" class="text-sm font-bold text-[#004099]"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label for="reg_diaChi" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Địa chỉ</label>
+            <input type="text" id="reg_diaChi" placeholder="Số nhà, xã/phường, tỉnh/thành phố"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-medium" />
+          </div>
+          <div>
+            <label for="reg_khoaHoc" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Khóa học</label>
+            <select id="reg_khoaHoc" class="w-full px-4 py-3 rounded-xl gems-input text-base md:text-lg font-bold">
+              <option value="K04" selected>K04</option>
+              <option value="K05">K05</option>
+              <option value="K06">K06</option>
+              <option value="K07">K07</option>
+              <option value="K08">K08</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="reg_totNghiep" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Trình độ tốt nghiệp</label>
+            <select id="reg_totNghiep" class="w-full px-4 py-3 rounded-xl gems-input text-base font-semibold">
+              <option value="">-- Chọn trình độ --</option>
+              <option value="Cấp 3">Cấp 3 (THPT)</option>
+              <option value="Trung cấp / Cao Đẳng / Đại học">Trung cấp / Cao Đẳng / Đại học</option>
+              <option value="Cấp 3, Trung cấp / Cao Đẳng / Đại học">Cấp 3 và TC/CĐ/ĐH</option>
+            </select>
+          </div>
+          <div>
+            <label for="reg_tinhTrangLap" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Tình trạng lắp máy <span class="text-red-500">*</span></label>
+            <select id="reg_tinhTrangLap" required class="w-full px-4 py-3 rounded-xl gems-input text-base font-bold">
+              <option value="ĐỦ ĐK MÁY">Đã lắp đặt xong (Đủ ĐK máy)</option>
+              <option value="Đơn chưa lắp">Đơn chưa lắp</option>
+              <option value="Chưa đủ máy">Chưa đủ máy</option>
+              <option value="Chờ kiểm tra">Chờ kiểm tra</option>
+            </select>
+          </div>
+          <div>
+            <label for="reg_tinhTrangTriAn" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Tình trạng tri ân <span class="text-red-500">*</span></label>
+            <select id="reg_tinhTrangTriAn" required class="w-full px-4 py-3 rounded-xl gems-input text-base font-bold">
+              <option value="Chưa tri ân">Chưa tri ân (Đủ ĐK học bổng)</option>
+              <option value="Đơn đã nhận tri ân">Đơn đã nhận tri ân</option>
+              <option value="Cần đối chiếu Ms Ánh">Chưa rõ – Cần đối chiếu Ms Ánh</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="reg_namMaySuGia" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Danh sách 5 máy đủ điều kiện Sứ Giả (Tên KH - SĐT - Địa chỉ)</label>
+          <textarea id="reg_namMaySuGia" rows="3" placeholder="Mỗi máy cách nhau dấu phẩy hoặc xuống dòng"
+            class="w-full px-4 py-3 rounded-xl gems-input text-base font-medium"></textarea>
+        </div>
+
+        <div>
+          <label for="reg_mayGhiDanh" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Máy ghi danh nhận học bổng (Tên KH - SĐT - Địa chỉ) <span class="text-red-500">*</span></label>
+          <textarea id="reg_mayGhiDanh" rows="2" required placeholder="Họ tên Khách hàng - SĐT - Địa chỉ lắp máy"
+            class="w-full px-4 py-3 rounded-xl gems-input text-base font-medium"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="reg_donHang" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Mã đơn hàng / Thông tin đơn</label>
+            <input type="text" id="reg_donHang" placeholder="Mã đơn hàng nếu có"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base font-medium" />
+          </div>
+          <div>
+            <label for="reg_ghiChu" class="block text-sm md:text-base font-bold text-[#004099] mb-1.5">Ghi chú đối chiếu</label>
+            <input type="text" id="reg_ghiChu" placeholder="Ghi chú thêm nếu cần đối chiếu với Ms Ánh"
+              class="w-full px-4 py-3 rounded-xl gems-input text-base font-medium" />
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border-2 border-sky-200 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img id="regAvatarPreview" src="./assets/logo_gems_goc.png" alt="Ảnh học viên"
+              class="w-16 h-16 rounded-full object-cover border-2 border-amber-400 bg-sky-50" />
+            <div>
+              <div class="text-sm md:text-base font-extrabold text-[#004099]">Ảnh chân dung học viên (rõ gương mặt)</div>
+              <div id="regAvatarMsg" class="text-xs font-semibold text-slate-500 mt-0.5">Chọn ảnh chân dung chuẩn rõ mặt</div>
+            </div>
+          </div>
+          <label for="reg_avatarFile" class="px-5 py-2.5 rounded-full bg-[#0057B8] hover:bg-[#003B8E] text-white text-sm font-extrabold shadow cursor-pointer">
+            Chọn ảnh chân dung
+          </label>
+          <input type="file" id="reg_avatarFile" accept="image/*" class="hidden" onchange="handleRegAvatarSelected(event)" />
+        </div>
+
+        <div class="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>Chưa rõ đơn đã lắp hay tri ân chưa? Liên hệ đối chiếu: <strong>0988 028 817 – Trợ lý của Ruby (Ms Ánh)</strong></span>
+          <a href="tel:0988028817" class="px-3.5 py-1 rounded-full bg-amber-600 text-white text-xs font-extrabold">Gọi Ms Ánh</a>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeRegisterLearnerModal()"
+            class="px-6 py-3 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-extrabold cursor-pointer">
+            Hủy
+          </button>
+          <button type="submit" id="btnSubmitRegLearner"
+            class="px-8 py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-base md:text-lg font-extrabold shadow-lg cursor-pointer">
+            Lưu &amp; Đăng Ký Hồ Sơ Học Viên
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal Xem Chi Tiết Hồ Sơ Để Đối Chiếu & Duyệt (Chữ to gấp 3 · Chia tab chuyên nghiệp) -->
   <div id="detailModal" class="fixed inset-0 z-[175] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 md:p-4 overflow-y-auto">
@@ -1036,12 +1214,22 @@
                 <label for="editMayGhiDanh" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Máy ghi danh nhận học bổng (Họ tên KH + SĐT + Địa chỉ):</label>
                 <textarea id="editMayGhiDanh" rows="3" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-semibold">${escapeHtml(l.mayGhiDanh || '')}</textarea>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label for="editKeToanXacNhan" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Xác nhận số máy:</label>
+                  <label for="editKeToanXacNhan" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Tình trạng lắp máy:</label>
                   <select id="editKeToanXacNhan" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-bold">
                     ${curKt && !ktOpts.includes(curKt) ? `<option value="${escapeHtml(curKt)}" selected>${escapeHtml(curKt)}</option>` : ''}
                     ${ktOpts.map(o => `<option value="${o}" ${curKt === o ? 'selected' : ''}>${o}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="editTuanCheckTriAn" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Tình trạng tri ân:</label>
+                  <select id="editTuanCheckTriAn" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-bold">
+                    <option value="">-- Chưa chọn --</option>
+                    ${l.tuanCheckTriAn && !['Chưa tri ân', 'Đơn đã nhận tri ân', 'Cần đối chiếu Ms Ánh'].includes(l.tuanCheckTriAn) ? `<option value="${escapeHtml(l.tuanCheckTriAn)}" selected>${escapeHtml(l.tuanCheckTriAn)}</option>` : ''}
+                    <option value="Chưa tri ân" ${l.tuanCheckTriAn === 'Chưa tri ân' ? 'selected' : ''}>Chưa tri ân (Đủ ĐK học bổng)</option>
+                    <option value="Đơn đã nhận tri ân" ${l.tuanCheckTriAn === 'Đơn đã nhận tri ân' ? 'selected' : ''}>Đơn đã nhận tri ân</option>
+                    <option value="Cần đối chiếu Ms Ánh" ${l.tuanCheckTriAn === 'Cần đối chiếu Ms Ánh' ? 'selected' : ''}>Cần đối chiếu Ms Ánh (0988 028 817)</option>
                   </select>
                 </div>
                 <div>
@@ -1151,11 +1339,13 @@
       const el5 = document.getElementById('editNamMaySuGia');
       const elReg = document.getElementById('editMayGhiDanh');
       const elKt = document.getElementById('editKeToanXacNhan');
+      const elTriAn = document.getElementById('editTuanCheckTriAn');
       const elDh = document.getElementById('editDonHang');
       const elGc = document.getElementById('editGhiChu');
       if (el5) payload.namMaySuGia = el5.value.trim();
       if (elReg) payload.mayGhiDanh = elReg.value.trim();
       if (elKt) payload.keToanXacNhan = elKt.value.trim();
+      if (elTriAn) payload.tuanCheckTriAn = elTriAn.value.trim();
       if (elDh) payload.donHang = elDh.value.trim();
       if (elGc) payload.ghiChu = elGc.value.trim();
 
@@ -1170,6 +1360,7 @@
           if (payload.namMaySuGia !== undefined) l.namMaySuGia = payload.namMaySuGia;
           if (payload.mayGhiDanh !== undefined) l.mayGhiDanh = payload.mayGhiDanh;
           if (payload.keToanXacNhan !== undefined) l.keToanXacNhan = payload.keToanXacNhan;
+          if (payload.tuanCheckTriAn !== undefined) l.tuanCheckTriAn = payload.tuanCheckTriAn;
           if (payload.donHang !== undefined) l.donHang = payload.donHang;
           if (payload.ghiChu !== undefined) l.ghiChu = payload.ghiChu;
           renderLearnerGrid();
@@ -1248,6 +1439,141 @@
 
     function closeDetailModal() {
       document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    /* ==================== ĐẠI SỨ TỰ ĐĂNG KÝ HỒ SƠ HỌC VIÊN MỚI ==================== */
+    let regValidatedAvatarDataUrl = '';
+
+    function openRegisterLearnerModal() {
+      if (!currentAmb) return;
+      regValidatedAvatarDataUrl = '';
+      document.getElementById('ambRegLearnerForm').reset();
+      document.getElementById('regAvatarPreview').src = './assets/logo_gems_goc.png';
+      document.getElementById('regAvatarMsg').textContent = 'Chọn ảnh chân dung chuẩn rõ mặt';
+      document.getElementById('regExamResultText').textContent = '';
+      document.getElementById('regAmbTag').textContent = `Đại Sứ phụ trách: ${currentAmb.code} - ${currentAmb.fullName}`;
+      document.getElementById('registerLearnerModal').classList.remove('hidden');
+    }
+
+    function closeRegisterLearnerModal() {
+      document.getElementById('registerLearnerModal').classList.add('hidden');
+    }
+
+    function autoFillRegMaGems() {
+      if (!currentAmb) return;
+      const nameTight = removeAccents(document.getElementById('reg_hoTen').value).replace(/[^a-z0-9]/gi, '').toUpperCase();
+      if (!nameTight) return;
+      const code = String(currentAmb.code || '').toUpperCase();
+      const m4 = code.match(/^(\d{4})/);
+      const prefix = m4 ? m4[1] : code.slice(0, 2);
+      document.getElementById('reg_maGems').value = `${prefix}SG${nameTight}`;
+    }
+
+    async function checkRegLearner3Level() {
+      const apiUrl = getAppsScriptUrl();
+      const phone = document.getElementById('reg_soDienThoai').value.replace(/\D/g, '');
+      const email = document.getElementById('reg_email').value.trim().toLowerCase();
+      const out = document.getElementById('regExamResultText');
+      if (!phone && !email) {
+        out.textContent = 'Vui lòng nhập SĐT hoặc Email học viên trước.';
+        return;
+      }
+      out.textContent = 'Đang tra cứu kết quả thi 3 Level...';
+      try {
+        const qs = new URLSearchParams({ action: 'checkExamProgress', phone, email, _t: String(Date.now()) });
+        const r = await fetch(`${apiUrl}?${qs.toString()}`, { cache: 'no-store' });
+        const data = await r.json();
+        if (data && data.ok) {
+          out.textContent = `${data.statusLabel}${data.summaryText ? ' (' + data.summaryText + ')' : ''}`;
+          if (data.autoFill && data.autoFill.hoTen && !document.getElementById('reg_hoTen').value.trim()) {
+            document.getElementById('reg_hoTen').value = toVietnameseTitleCase(data.autoFill.hoTen);
+            autoFillRegMaGems();
+          }
+        } else {
+          out.textContent = (data && data.message) || 'Chưa tìm thấy kết quả thi.';
+        }
+      } catch (_) {
+        out.textContent = 'Không kết nối được máy chủ tra cứu lúc này.';
+      }
+    }
+
+    async function handleRegAvatarSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const msg = document.getElementById('regAvatarMsg');
+      msg.textContent = 'Đang kiểm định ảnh avatar rõ gương mặt...';
+      try {
+        const check = await window.GEMS_AVATAR_VALIDATOR.validateAndPrepareAvatar(file, 800);
+        if (!check.ok) {
+          e.target.value = '';
+          regValidatedAvatarDataUrl = '';
+          document.getElementById('regAvatarPreview').src = './assets/logo_gems_goc.png';
+          msg.textContent = 'Không đạt chuẩn: ' + check.reason;
+          showInfo('Ảnh không đạt chuẩn Avatar rõ gương mặt', check.reason);
+          return;
+        }
+        regValidatedAvatarDataUrl = check.dataUrl;
+        document.getElementById('regAvatarPreview').src = check.dataUrl;
+        msg.textContent = '✓ Ảnh đạt chuẩn rõ gương mặt!';
+      } catch (err) {
+        e.target.value = '';
+        regValidatedAvatarDataUrl = '';
+        msg.textContent = 'Không đọc được tệp ảnh này.';
+      }
+    }
+
+    async function submitAmbassadorRegisterLearner(e) {
+      e.preventDefault();
+      if (!currentAmb) return;
+      const apiUrl = getAppsScriptUrl();
+      if (!apiUrl) return showInfo('Thiếu cấu hình', 'Chưa cấu hình URL Apps Script.');
+
+      const btn = document.getElementById('btnSubmitRegLearner');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu hồ sơ...';
+
+      const dataObj = {
+        hoTen: document.getElementById('reg_hoTen').value.trim().toUpperCase(),
+        maGems: document.getElementById('reg_maGems').value.trim().toUpperCase(),
+        soDienThoai: document.getElementById('reg_soDienThoai').value.replace(/\D/g, ''),
+        email: document.getElementById('reg_email').value.trim().toLowerCase(),
+        ngaySinh: document.getElementById('reg_ngaySinh').value.trim(),
+        diaChi: document.getElementById('reg_diaChi').value.trim(),
+        khoaHoc: document.getElementById('reg_khoaHoc').value,
+        totNghiep: document.getElementById('reg_totNghiep').value,
+        tinhTrangLap: document.getElementById('reg_tinhTrangLap').value,
+        tinhTrangTriAn: document.getElementById('reg_tinhTrangTriAn').value,
+        namMaySuGia: document.getElementById('reg_namMaySuGia').value.trim(),
+        mayGhiDanh: document.getElementById('reg_mayGhiDanh').value.trim(),
+        donHang: document.getElementById('reg_donHang').value.trim(),
+        ghiChu: document.getElementById('reg_ghiChu').value.trim(),
+        avatarGemsDataUrl: regValidatedAvatarDataUrl || ''
+      };
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'ambassadorRegisterLearner',
+            ambPhone: currentAmb.phone,
+            data: dataObj
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          closeRegisterLearnerModal();
+          showInfo('Đăng ký thành công', data.message || 'Đã lưu hồ sơ học viên mới!');
+          await loadLearners();
+        } else {
+          showInfo('Không thể đăng ký', (data && data.message) || 'Vui lòng kiểm tra lại thông tin.');
+        }
+      } catch (_) {
+        showInfo('Lỗi kết nối', 'Không thể gửi hồ sơ lúc này. Vui lòng thử lại sau vài giây.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lưu & Đăng Ký Hồ Sơ Học Viên';
+      }
     }
 
     async function ambassadorApproveLearner(learnerIdx, decision) {

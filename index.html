@@ -206,56 +206,61 @@
       </div>
     </div>
 
-    <div class="glass-card rounded-3xl p-6 md:p-9">
-      <div class="text-center mb-7">
+    <div class="glass-card rounded-3xl p-6 md:p-9 space-y-6">
+      <!-- Thông báo quy trình mới: Chỉ Đại Sứ đăng nhập điền hồ sơ cho học viên -->
+      <div class="rounded-3xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border-2 border-[#0057B8]/30 p-6 md:p-8 text-center shadow-sm space-y-4">
+        <div class="flex justify-center">
+          <img src="./assets/logo_gems_goc.png" alt="Tập đoàn GEMS" class="w-20 h-20 rounded-full bg-white p-1 object-contain shadow-md ring-4 ring-sky-200/80" />
+        </div>
         <h2 class="text-2xl md:text-3xl font-extrabold text-[#0057B8] tracking-tight">
-          Đăng Ký Danh Sách Chính Thức
+          Đăng Ký Hồ Sơ Học Bổng Qua Quý Đại Sứ
         </h2>
-        <p class="text-sm md:text-base text-[#004494] font-medium mt-2">
-          Điền đầy đủ thông tin chuẩn xác để hệ thống xác minh nhanh kết quả thi 3 Level và xét duyệt Thư chúc mừng.
+        <p class="text-sm md:text-base text-[#00347A] font-semibold max-w-2xl mx-auto leading-relaxed">
+          Hiện tại hệ thống <strong>không tiếp nhận học viên tự điền hồ sơ</strong>. Quý Đại Sứ vui lòng đăng nhập <strong>Cổng Đại Sứ GEMS</strong> để trực tiếp điền thông tin học viên, cập nhật tình trạng lắp đặt &amp; tri ân và xét duyệt hồ sơ cho nhóm mình.
         </p>
-      </div>
 
-      <form id="k04RegForm" class="space-y-5" onsubmit="handleFormSubmit(event)" autocomplete="off">
-        <!-- Dòng 1: Mã số GEMS + Họ và tên -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label for="f_maGems" class="block text-sm gems-label mb-1.5">Mã số GEMS của bạn <span class="text-xs font-normal text-sky-700">(tự động tạo nếu quên)</span></label>
-            <input type="text" id="f_maGems" placeholder="Tự động tạo khi nhập Họ tên + Team Đại Sứ (VD: 0310SGLETHITHOA)"
-              oninput="this.value = this.value.toUpperCase(); maGemsManuallyEdited = Boolean(this.value.trim().length >= 8);"
-              class="w-full px-4 py-2.5 rounded-xl gems-input uppercase font-semibold" />
-            <p id="maGemsAutoHint" class="hidden text-xs mt-1 font-semibold text-emerald-700"></p>
-          </div>
-
-          <div>
-            <label for="f_hoTen" class="block text-sm gems-label mb-1.5">Họ và tên khai sinh <span class="text-red-500">*</span></label>
-            <input type="text" id="f_hoTen" required placeholder="Nhập họ và tên khai sinh có dấu (VD: Nguyễn Văn An)"
-              oninput="handleFullNameInput(this)"
-              onblur="runAiSpellcheckName()"
-              class="w-full px-4 py-2.5 rounded-xl gems-input font-bold tracking-wide" />
-            <div id="nameSpellHint" class="hidden mt-1.5 text-xs rounded-lg bg-sky-50 border border-sky-200 px-3 py-2 text-[#004099]"></div>
-          </div>
+        <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
+          <a href="./daisu.html"
+            class="btn-ocean-3d inline-flex items-center gap-2 text-white font-extrabold px-9 py-3.5 rounded-full text-base md:text-lg shadow-lg">
+            Đăng Nhập Cổng Đại Sứ (Điền &amp; Duyệt Hồ Sơ)
+          </a>
         </div>
 
-        <!-- Dòng 2: Ngày sinh + Số điện thoại + Email @gmail.com -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div>
-            <label for="f_ngaySinh" class="block text-sm gems-label mb-1.5">Ngày tháng năm sinh <span class="text-red-500">*</span></label>
-            <input type="text" id="f_ngaySinh" required placeholder="DD/MM/YYYY (VD: 15/08/1985)"
-              class="w-full px-4 py-2.5 rounded-xl gems-input font-medium" />
-          </div>
+        <div class="mt-4 pt-4 border-t border-sky-200/80 flex flex-wrap items-center justify-center gap-3 text-sm md:text-base font-bold text-[#00347A]">
+          <span>Cần hỗ trợ đối chiếu đơn hàng / lắp đặt / tri ân:</span>
+          <span class="text-[#0057B8] font-extrabold">0988 028 817 – Trợ lý của Ruby (Ms Ánh)</span>
+          <a href="tel:0988028817" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-extrabold shadow">
+            📞 Gọi 0988 028 817
+          </a>
+          <a href="https://zalo.me/0988028817" target="_blank" rel="noopener" class="px-4 py-1.5 rounded-full bg-[#0068FF] hover:bg-[#0052CC] text-white text-xs md:text-sm font-extrabold shadow">
+            Nhắn Zalo Ms Ánh
+          </a>
+        </div>
+      </div>
 
+      <form id="k04RegForm" class="space-y-5" onsubmit="event.preventDefault(); showPopup('Đăng ký qua Quý Đại Sứ', 'Hiện tại hồ sơ Học Bổng do Quý Đại Sứ trực tiếp đăng nhập Cổng Đại Sứ để điền và xác nhận. Vui lòng gửi ảnh xác nhận 3 Level cho Đại Sứ phụ trách hoặc liên hệ 0988 028 817 – Trợ lý của Ruby (Ms Ánh).');" autocomplete="off">
+        <!-- Ẩn ô tự nhập Mã GEMS & Họ tên (giữ DOM ẩn cho công cụ tra cứu 3 Level) -->
+        <div class="hidden">
+          <input type="text" id="f_maGems" />
+          <p id="maGemsAutoHint" class="hidden"></p>
+          <input type="text" id="f_hoTen" />
+          <div id="nameSpellHint" class="hidden"></div>
+          <input type="text" id="f_ngaySinh" />
+        </div>
+
+        <!-- Ô nhập SĐT & Email để học viên tự kiểm tra kết quả thi & tải chứng nhận 3 Level gửi Đại Sứ -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label for="f_soDienThoai" class="block text-sm gems-label mb-1.5">Số Điện Thoại <span class="text-red-500">*</span></label>
-            <input type="tel" id="f_soDienThoai" required placeholder="09xxxxxxxx"
+            <label for="f_soDienThoai" class="block text-sm gems-label mb-1.5">Số Điện Thoại tra cứu 3 Level</label>
+            <input type="tel" id="f_soDienThoai" placeholder="09xxxxxxxx"
               oninput="validatePhoneLive()"
               class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold" />
             <p id="phoneStatus" class="text-xs mt-1 font-semibold hidden"></p>
           </div>
 
           <div>
-            <label for="f_email" class="block text-sm gems-label mb-1.5">Email (@gmail.com) <span class="text-red-500">*</span></label>
-            <input type="email" id="f_email" required placeholder="tenban@gmail.com"
+            <label for="f_email" class="block text-sm gems-label mb-1.5">Email (@gmail.com) tra cứu 3 Level</label>
+            <input type="email" id="f_email" placeholder="tenban@gmail.com"
               oninput="validateEmailLive()"
               class="w-full px-4 py-2.5 rounded-xl gems-input font-medium" />
             <p id="emailStatus" class="text-xs mt-1 font-semibold hidden"></p>
@@ -324,11 +329,9 @@
             </button>
           </div>
 
-          <div class="mt-4">
-            <label for="f_level" class="block text-sm gems-label mb-1.5">
-              Bạn đã hoàn thành học và thi đạt 3 level chương trình đào tạo của Viện Nghiên Cứu YHSS chưa? <span class="text-red-500">*</span>
-            </label>
-            <select id="f_level" required class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold cursor-pointer">
+          <div class="hidden mt-4">
+            <label for="f_level" class="block text-sm gems-label mb-1.5">Tiến độ 3 Level</label>
+            <select id="f_level" class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold cursor-pointer">
               <option value="">-- Chọn tiến độ hoàn thành 3 Level --</option>
               <option value="Đã hoàn thành level 1, 2, 3">Đã hoàn thành level 1, 2, 3</option>
               <option value="Mới hoàn thành Level 1, Mới hoàn thành Level 2">Mới hoàn thành Level 1 và Level 2</option>
@@ -339,94 +342,20 @@
           </div>
         </div>
 
-        <!-- Dòng 3: Địa chỉ kết hợp chọn tự động 63 tỉnh thành cũ Việt Nam -->
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div class="md:col-span-2 relative">
-            <label for="f_tinhThanh" class="block text-sm gems-label mb-1.5">Tỉnh / Thành phố <span class="text-red-500">*</span></label>
-            <input type="text" id="f_tinhThanh" required placeholder="Gõ tên hoặc viết tắt: HCM, HN, DN..."
-              onfocus="showProvinceSuggestions(this.value)"
-              oninput="showProvinceSuggestions(this.value)"
-              class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold" />
-            <div id="provinceSuggestBox" class="suggest-dropdown hidden"></div>
-          </div>
-
-          <div class="md:col-span-3">
-            <label for="f_diaChiChiTiet" class="block text-sm gems-label mb-1.5">Địa chỉ chi tiết <span class="text-red-500">*</span></label>
-            <input type="text" id="f_diaChiChiTiet" required placeholder="Ví dụ: 31 Trương Phước Phan, P. Bình Trị Đông, Q. Bình Tân"
-              class="w-full px-4 py-2.5 rounded-xl gems-input font-medium" />
-          </div>
-        </div>
-
-        <!-- Dòng 4: Dropdown Trình độ tốt nghiệp + Gợi ý Team Tổng Đại Sứ / Đại Sứ -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label for="f_totNghiep" class="block text-sm gems-label mb-1.5">Bạn đã tốt nghiệp? <span class="text-red-500">*</span></label>
-            <select id="f_totNghiep" required class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold cursor-pointer">
-              <option value="">-- Chọn trình độ tốt nghiệp --</option>
-              <option value="Cấp 3">Cấp 3 (THPT)</option>
-              <option value="Trung cấp / Cao Đẳng / Đại học">Trung cấp / Cao Đẳng / Đại học</option>
-              <option value="Cấp 3, Trung cấp / Cao Đẳng / Đại học">Cấp 3 và Trung cấp / Cao Đẳng / Đại học</option>
-            </select>
-          </div>
-
-          <div class="relative">
-            <label for="f_teamDaiSu" class="block text-sm gems-label mb-1.5">Bạn thuộc team Tổng Đại Sứ / Đại Sứ nào? <span class="text-red-500">*</span></label>
-            <input type="text" id="f_teamDaiSu" required placeholder="Bấm chọn hoặc gõ mã/tên Đại Sứ (VD: 0315DS, Mỹ Lệ, Ruby...)"
-              onfocus="showTeamSuggestions(this.value)"
-              oninput="showTeamSuggestions(this.value)"
-              onblur="autoSyncSuGiaCode(false)"
-              class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold" />
-            <div id="teamSuggestBox" class="suggest-dropdown hidden"></div>
-          </div>
-        </div>
-
-        <!-- Dòng 7: Máy ghi danh nhận học bổng -->
-        <div>
-          <label for="f_mayGhiDanh" class="block text-sm gems-label mb-1.5">
-            Máy ghi danh nhận học bổng của bạn (Họ tên Khách hàng + Số điện thoại + Địa chỉ)
-          </label>
-          <textarea id="f_mayGhiDanh" rows="2" placeholder="Họ tên Khách hàng - SĐT - Địa chỉ lắp đặt máy"
-            class="w-full px-4 py-3 rounded-xl gems-input text-sm font-medium"></textarea>
-        </div>
-
-        <!-- Dòng 8: Nộp Ảnh Chân Dung Hồ Sơ -->
-        <div class="rounded-2xl bg-gradient-to-br from-sky-50/95 via-white to-amber-50/70 border-2 border-sky-300/80 p-4 md:p-5 shadow-sm">
-          <div class="text-center">
-            <h3 class="text-sm md:text-base font-extrabold text-[#004099]">
-              Ảnh Chân Dung Hồ Sơ
-            </h3>
-            <p class="text-xs text-[#0057B8] mt-1">
-              Vui lòng tải lên 1 ảnh chân dung rõ mặt, ánh sáng rõ nét.
-            </p>
-          </div>
-
-          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-5">
-            <div class="flex flex-col items-center gap-2">
-              <label for="f_avatarFile" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0057B8] hover:bg-[#003B8E] text-white text-xs md:text-sm font-extrabold shadow cursor-pointer transition">
-                <span>Chọn Ảnh Chân Dung</span>
-              </label>
-              <input type="file" id="f_avatarFile" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)" />
-            </div>
-
-            <div id="avatarPreviewWrap" class="hidden flex items-center gap-4">
-              <div class="text-center">
-                <div class="text-[11px] font-extrabold text-[#004099] mb-1">Ảnh chân dung đã chọn</div>
-                <div class="relative w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 shadow-md">
-                  <img id="imgOrigPreview" alt="Ảnh chân dung" class="w-full h-full rounded-full object-cover bg-white" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p id="avatarStatusMsg" class="hidden mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl"></p>
-        </div>
-
-        <!-- Nút gửi nổi khối 3D -->
-        <div class="pt-3 text-center">
-          <button type="submit" id="btnSubmitForm" class="btn-ocean-3d text-white font-extrabold px-12 py-3.5 rounded-full text-base tracking-wide">
-            Gửi Hồ Sơ Đăng Ký
-          </button>
-          <p id="submitRetryNote" class="hidden text-xs font-bold text-[#0057B8] mt-2"></p>
+        <!-- Ẩn phần tự điền hồ sơ học viên (đã chuyển sang Cổng Đại Sứ daisu.html) -->
+        <div class="hidden">
+          <input type="text" id="f_tinhThanh" />
+          <div id="provinceSuggestBox" class="hidden"></div>
+          <input type="text" id="f_diaChiChiTiet" />
+          <select id="f_totNghiep"><option value=""></option></select>
+          <input type="text" id="f_teamDaiSu" />
+          <div id="teamSuggestBox" class="hidden"></div>
+          <textarea id="f_mayGhiDanh"></textarea>
+          <input type="file" id="f_avatarFile" accept="image/*" />
+          <div id="avatarPreviewWrap" class="hidden"><img id="imgOrigPreview" alt="" /></div>
+          <p id="avatarStatusMsg" class="hidden"></p>
+          <button type="submit" id="btnSubmitForm"></button>
+          <p id="submitRetryNote" class="hidden"></p>
         </div>
       </form>
     </div>
@@ -437,7 +366,7 @@
     <div class="max-w-5xl mx-auto space-y-4">
       <div>
         <p class="font-extrabold text-sm md:text-base tracking-wide uppercase text-white">Tập đoàn GEMS – Viện Nghiên Cứu Y Học Sự Sống (LIMES)</p>
-        <p class="text-xs text-sky-200/90 mt-1">Hotline hỗ trợ: 1900888812 | Email: gemshealthmarketing@gmail.com</p>
+        <p class="text-xs text-sky-200/90 mt-1">Liên hệ đối chiếu đơn hàng / Học bổng: 0988 028 817 – Trợ lý của Ruby (Ms Ánh) | Hotline Viện: 0972 972 817</p>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
