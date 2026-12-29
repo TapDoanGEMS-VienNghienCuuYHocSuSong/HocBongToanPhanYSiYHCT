@@ -8,6 +8,7 @@
   <link rel="apple-touch-icon" href="./assets/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./config.js"></script>
+  <script src="./assets/avatar-validator.js?v=1.0"></script>
   <style>
     :root {
       --gems-deep: #001F5C;
@@ -1959,26 +1960,40 @@ const OFFICIAL_AMBASSADORS = [
       if (!file) return;
       const st = document.getElementById('avatarStatusMsg');
       const wrap = document.getElementById('avatarPreviewWrap');
+      st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 text-[#004099] border border-sky-200';
+      st.textContent = 'Đang kiểm tra chuẩn ảnh avatar rõ gương mặt...';
+      st.classList.remove('hidden');
+
       try {
-        selectedRawAvatarB64 = await resizeImageFileToDataUrl(file, 900, 0.86);
-        document.getElementById('imgOrigPreview').src = selectedRawAvatarB64;
-        document.getElementById('imgGemsPreview').src = selectedRawAvatarB64;
+        const check = await window.GEMS_AVATAR_VALIDATOR.validateAndPrepareAvatar(file, 800);
+        if (!check.ok) {
+          e.target.value = '';
+          selectedRawAvatarB64 = '';
+          generatedGemsAvatarDataUrl = '';
+          generatedAvatarTempKey = '';
+          wrap.classList.add('hidden');
+          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-300';
+          st.textContent = 'Ảnh không hợp lệ: ' + check.reason;
+          showPopup('Ảnh không đạt chuẩn Avatar', check.reason);
+          return;
+        }
+
+        selectedRawAvatarB64 = check.dataUrl;
+        generatedGemsAvatarDataUrl = check.dataUrl;
+        generatedAvatarTempKey = '';
+        const origEl = document.getElementById('imgOrigPreview');
+        if (origEl) origEl.src = check.dataUrl;
         wrap.classList.remove('hidden');
 
-        // Tạo sẵn bản nén nhỏ dự phòng (<=40KB) phòng trường hợp chưa kết nối Cloud Run
-        generatedGemsAvatarDataUrl = await resizeImageFileToDataUrl(file, 260, 0.72);
-        generatedAvatarTempKey = '';
-
-        const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
-        if (crUrl) {
-          await triggerGemsPoloConvert();
-        } else {
-          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 text-[#004099] border border-sky-200';
-          st.textContent = 'Đã nhận ảnh chân dung của bạn! Ảnh sẽ được tự động chuyển sang mặc áo GEMS khi hệ thống AI hoàn tất kết nối.';
-        }
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+        st.textContent = 'Ảnh chân dung đạt chuẩn rõ gương mặt! Ảnh đã được căn khung tròn chuẩn để in Thư Chúc Mừng.';
       } catch (err) {
-        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-red-50 text-red-700';
-        st.textContent = 'Không thể đọc file ảnh này. Vui lòng chọn ảnh JPG hoặc PNG khác.';
+        e.target.value = '';
+        selectedRawAvatarB64 = '';
+        generatedGemsAvatarDataUrl = '';
+        wrap.classList.add('hidden');
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-300';
+        st.textContent = (err && err.message) || 'Không thể đọc file ảnh này. Vui lòng chọn ảnh chân dung JPG hoặc PNG rõ gương mặt.';
       }
     }
 

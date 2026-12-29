@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./config.js"></script>
+  <script src="./assets/avatar-validator.js?v=1.0"></script>
   <style>
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
@@ -968,37 +969,68 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      const bgImg = await loadImageSafe('./assets/khung_thu_chuc_mung_gems.png');
-      if (bgImg) {
-        ctx.drawImage(bgImg, 0, 0, W, H);
-      } else {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, W, H);
-      }
+      const cx = W * 0.161;
+      const cy = H * 0.422;
+      const radius = W * 0.104;
 
-      // 1. Vẽ ảnh chân dung mặc áo GEMS hình tròn khít trong vòng nguyệt quế bên trái
+      // Nền trắng gốc dưới cùng
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      // LỚP 1 (DƯỚI CÙNG): Vẽ ảnh chân dung avatar nằm DƯỚI khung vòng nguyệt quế
       if (learner.avatarGemsDataUrl) {
-        const avImg = await loadImageSafe(learner.avatarGemsDataUrl);
+        const avSrc = toDriveDirectImage(learner.avatarGemsDataUrl);
+        const avImg = await loadImageSafe(avSrc);
         if (avImg) {
-          const cx = W * 0.161;
-          const cy = H * 0.422;
-          const radius = W * 0.106;
           ctx.save();
           ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
 
-          // Center-crop cover
-          const scale = Math.max((radius * 2) / avImg.width, (radius * 2) / avImg.height);
+          // Aspect-fill vuông căn hơi lên trên nhẹ để không bao giờ cắt đầu/mặt
+          const scale = Math.max(((radius + 4) * 2) / avImg.width, ((radius + 4) * 2) / avImg.height);
           const dw = avImg.width * scale;
           const dh = avImg.height * scale;
-          ctx.drawImage(avImg, cx - dw / 2, cy - dh / 2, dw, dh);
+          const dyOffset = dh > (radius + 4) * 2 ? -(dh - (radius + 4) * 2) * 0.12 : 0;
+          ctx.drawImage(avImg, cx - dw / 2, cy - dh / 2 + dyOffset, dw, dh);
           ctx.restore();
         }
       }
 
-      // 2. Vẽ dòng tên "Sứ giả + Họ và tên" chữ in thường có dấu chuẩn sắc nét
+      // LỚP 2 (PHÍA TRÊN ẢNH): Vẽ khung Thư Chúc Mừng (tự đục lỗ tròn trong suốt đúng lòng vòng nguyệt quế để lá nguyệt quế vàng nằm ĐÈ LÊN TRÊN viền ảnh)
+      const bgImg = await loadImageSafe('./assets/khung_thu_chuc_mung_gems.png');
+      if (bgImg) {
+        const frameCanvas = document.createElement('canvas');
+        frameCanvas.width = W;
+        frameCanvas.height = H;
+        const fctx = frameCanvas.getContext('2d');
+        fctx.drawImage(bgImg, 0, 0, W, H);
+
+        // Nếu khung PNG chưa trong suốt ở lòng vòng nguyệt quế -> đục lỗ tròn gọn trong lòng vòng
+        if (learner.avatarGemsDataUrl) {
+          fctx.save();
+          fctx.globalCompositeOperation = 'destination-out';
+          fctx.beginPath();
+          fctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          fctx.closePath();
+          fctx.fill();
+          fctx.restore();
+        }
+
+        ctx.drawImage(frameCanvas, 0, 0, W, H);
+
+        // Viền tròn vàng kim mảnh khít lòng vòng nguyệt quế
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#C89B2B';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // LỚP 3 (TRÊN CÙNG): Vẽ dòng tên "Sứ giả + Họ và tên" chữ in thường có dấu chuẩn sắc nét
       const certName = learner.certificateName || (`Sứ giả ${toVietnameseTitleCase(learner.hoTen)}`);
       ctx.save();
       ctx.textAlign = 'center';
@@ -1109,11 +1141,18 @@
       if (!file || !uploadTargetLearner || !currentAmb) return;
       const apiUrl = getAppsScriptUrl();
       const bar = document.getElementById('portalStatusBar');
-      bar.textContent = `Đang lưu ảnh chân dung mới cho ${uploadTargetLearner.hoTen}...`;
+      bar.textContent = `Đang kiểm tra chất lượng ảnh chân dung rõ mặt cho ${uploadTargetLearner.hoTen}...`;
 
       try {
-        const b64 = await resizeFileToJpegBase64(file, 900);
-        const dataUrl = 'data:image/jpeg;base64,' + b64;
+        // Kiểm định bắt buộc ảnh avatar rõ gương mặt trước khi nhận
+        const check = await window.GEMS_AVATAR_VALIDATOR.validateAndPrepareAvatar(file, 800);
+        if (!check.ok) {
+          document.getElementById('hiddenAvatarUpload').value = '';
+          showInfo('Ảnh không đạt chuẩn Avatar rõ gương mặt', check.reason);
+          return;
+        }
+        const dataUrl = check.dataUrl;
+        bar.textContent = `Ảnh đạt chuẩn rõ mặt! Đang lưu ảnh cho ${uploadTargetLearner.hoTen}...`;
         const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1130,12 +1169,13 @@
           return;
         }
         uploadTargetLearner.avatarGemsDataUrl = data.avatarUrl || dataUrl;
+        updateKpiCounts();
         renderLearnerGrid();
-        showInfo('Đã cập nhật ảnh', `Đã lưu ảnh chân dung mới cho ${uploadTargetLearner.hoTen} lên Google Drive thành công!`);
+        showInfo('Đã cập nhật ảnh đạt chuẩn', `Đã lưu ảnh chân dung rõ gương mặt cho ${uploadTargetLearner.hoTen} lên Google Drive thành công!`);
       } catch (err) {
-        showInfo('Lỗi lưu ảnh', 'Không thể kết nối máy chủ. Vui lòng thử lại sau vài giây.');
+        showInfo('Lỗi kiểm tra/lưu ảnh', (err && err.message) || 'Không thể kết nối máy chủ. Vui lòng thử lại sau vài giây.');
       } finally {
-        bar.textContent = `Hiển thị ${allLearners.length} học viên.`;
+        renderLearnerGrid();
       }
     }
 
