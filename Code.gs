@@ -2181,7 +2181,9 @@ function getOrCreateYSiYHCTSubfolder_(subName) {
   return it.hasNext() ? it.next() : rootFolder.createFolder(subName);
 }
 
-/** Menu 1 chạm: Chèn lại ảnh vuông chuẩn & chuyển lớp ảnh xuống DƯỚI CÙNG (sendToBack) trên các Thư Chúc Mừng đã tạo trong Google Slides. */
+const TRANSPARENT_WREATH_FRAME_ID_ = '1mSpMqVX82LlEZp4tkMS4vZ5iljKjEYk2'; // khung_thu_chuc_mung_trong_suot.png trong Y SĨ YHCT
+
+/** Menu 1 chạm: Sửa triệt để lỗi dải ảnh ngang (grpSp), thay khung vòng nguyệt quế trong suốt & chèn ảnh học viên xuống DƯỚI CÙNG trên Google Slides. */
 function suaLopAnhSlideXuongDuoiCung() {
   const cfg = getConfigMap_();
   const presId = cfg.SLIDE_TEMPLATE_ID || '1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs';
@@ -2191,45 +2193,99 @@ function suaLopAnhSlideXuongDuoiCung() {
   const master = ss.getSheetByName(SHEET_NAMES.MASTER);
   const rows = master ? master.getRange(2, 1, Math.max(1, master.getLastRow() - 1), MASTER_HEADERS.length).getDisplayValues() : [];
 
-  // Map slidePageId -> avatarUrl
+  const frameBlob = DriveApp.getFileById(TRANSPARENT_WREATH_FRAME_ID_).getBlob();
+  const extractDriveId = function (u) {
+    const m = String(u || '').match(/\/d\/([a-zA-Z0-9_-]{15,})/) || String(u || '').match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    return m ? m[1] : '';
+  };
+
+  // Map theo cả Slide_Page_ID và Họ tên không dấu
   const avatarBySlide = {};
+  const avatarByName = {};
   for (let i = 0; i < rows.length; i++) {
     const sid = String(rows[i][28] || '').trim();
-    const av = String(rows[i][27] || '').trim();
-    if (sid && av) avatarBySlide[sid] = av;
+    const fid = extractDriveId(rows[i][27]);
+    const nn = normalizeNameNoAccent_(rows[i][3]);
+    if (sid && fid) avatarBySlide[sid] = fid;
+    if (nn && fid) avatarByName[nn] = fid;
   }
 
-  const pageW = pres.getPageWidth();
-  const pageH = pres.getPageHeight();
-  const targetSize = pageW * 0.212; // Khít lòng vòng nguyệt quế
-  const targetLeft = pageW * 0.161 - targetSize / 2;
-  const targetTop = pageH * 0.422 - targetSize / 2;
+  const pageW = pres.getPageWidth();   // 720 pt
+  const pageH = pres.getPageHeight();  // 405 pt
+  const cx = pageW * 0.161;
+  const cy = pageH * 0.422;
+  const targetSize = pageW * 0.214;    // Phủ kín vòng nguyệt quế, mép ngoài bị che gọn dưới khung trong suốt
 
   let fixed = 0;
-  for (let s = 1; s < slides.length; s++) {
+  for (let s = 0; s < slides.length; s++) {
     const sl = slides[s];
     const sid = sl.getObjectId();
+
+    // Đọc tên học viên trên trang Slide (bỏ qua slide mẫu còn {{TEN_SU_GIA}})
+    let slideText = '';
+    const allShapes = sl.getShapes();
+    for (let k = 0; k < allShapes.length; k++) {
+      try { slideText += ' ' + allShapes[k].getText().asString(); } catch (_) {}
+    }
+    const groups = sl.getGroups();
+    for (let k = 0; k < groups.length; k++) {
+      const children = groups[k].getChildren();
+      for (let c = 0; c < children.length; c++) {
+        try { slideText += ' ' + children[c].asShape().getText().asString(); } catch (_) {}
+      }
+    }
+
+    // Thay khung nền toàn trang sang bản vòng nguyệt quế trong suốt
     const imgs = sl.getImages();
-    // Tìm ảnh không phải ảnh nền toàn trang (ảnh avatar học viên)
     for (let k = imgs.length - 1; k >= 0; k--) {
-      const im = imgs[k];
-      if (im.getWidth() < pageW * 0.6) {
-        im.setLeft(targetLeft).setTop(targetTop).setWidth(targetSize).setHeight(targetSize);
-        im.sendToBack();
-        fixed++;
+      if (imgs[k].getWidth() >= pageW * 0.85) {
+        imgs[k].replace(frameBlob, true);
+      } else if (imgs[k].getLeft() < pageW * 0.30) {
+        imgs[k].remove();
       }
     }
-    // Đảm bảo ảnh nền/vòng nguyệt quế (nếu là image full-size) nằm phía trên ảnh avatar
-    for (let k = 0; k < imgs.length; k++) {
-      if (imgs[k].getWidth() >= pageW * 0.8) {
-        // Giữ ảnh nền ngay trên ảnh avatar nhưng dưới chữ
-        imgs[k].sendBackward();
+
+    const isTemplate = slideText.indexOf('{{TEN_SU_GIA}}') !== -1 || slideText.indexOf('{{AVATAR_SU_GIA}}') !== -1;
+    if (isTemplate) continue;
+
+    // Xóa nhóm grpSp cũ bị lỗi cắt dải ngang bên trái vòng nguyệt quế
+    for (let k = groups.length - 1; k >= 0; k--) {
+      if (groups[k].getLeft() < pageW * 0.28) {
+        groups[k].remove();
       }
     }
+
+    // Tìm ảnh gốc Drive của học viên
+    let avFileId = avatarBySlide[sid] || '';
+    if (!avFileId) {
+      const normSlideTxt = normalizeNameNoAccent_(slideText);
+      const keys = Object.keys(avatarByName);
+      for (let k = 0; k < keys.length; k++) {
+        if (keys[k].length >= 6 && normSlideTxt.indexOf(keys[k]) !== -1) {
+          avFileId = avatarByName[keys[k]];
+          break;
+        }
+      }
+    }
+    if (!avFileId) continue;
+
+    // Chèn ảnh học viên mới đúng tỷ lệ gốc (không bóp méo), căn giữa vòng nguyệt quế và ĐƯA XUỐNG DƯỚI CÙNG
+    const avBlob = DriveApp.getFileById(avFileId).getBlob();
+    const inserted = sl.insertImage(avBlob);
+    const iw = inserted.getWidth() || 1;
+    const ih = inserted.getHeight() || 1;
+    const scale = Math.max(targetSize / iw, targetSize / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dyOff = dh > targetSize ? -(dh - targetSize) * 0.14 : 0;
+    inserted.setWidth(dw).setHeight(dh).setLeft(cx - dw / 2).setTop(cy - dh / 2 + dyOff);
+    inserted.sendToBack(); // Đưa xuống lớp DƯỚI CÙNG, nằm sau khung vòng nguyệt quế trong suốt!
+    fixed++;
   }
+
   pres.saveAndClose();
   try {
-    SpreadsheetApp.getUi().alert('Đã căn chỉnh & chuyển lớp ảnh xuống dưới cùng cho ' + fixed + ' ảnh trên các trang Thư Chúc Mừng Google Slides!');
+    SpreadsheetApp.getUi().alert('Đã sửa triệt để lỗi chèn ảnh & chuyển ảnh xuống dưới cùng vòng nguyệt quế cho ' + fixed + ' trang Thư Chúc Mừng trên Google Slides!');
   } catch (_) {}
   return { ok: true, fixed: fixed };
 }
