@@ -219,10 +219,11 @@
         <!-- Dòng 1: Mã số GEMS + Họ và tên -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label for="f_maGems" class="block text-sm gems-label mb-1.5">Mã số GEMS của bạn</label>
-            <input type="text" id="f_maGems" placeholder="Ví dụ: 0310DS hoặc 0108SG..."
-              oninput="this.value = this.value.toUpperCase();"
+            <label for="f_maGems" class="block text-sm gems-label mb-1.5">Mã số GEMS của bạn <span class="text-xs font-normal text-sky-700">(tự động tạo nếu quên)</span></label>
+            <input type="text" id="f_maGems" placeholder="Tự động tạo khi nhập Họ tên + Team Đại Sứ (VD: 0310SGLETHITHOA)"
+              oninput="this.value = this.value.toUpperCase(); maGemsManuallyEdited = Boolean(this.value.trim().length >= 8);"
               class="w-full px-4 py-2.5 rounded-xl gems-input uppercase font-semibold" />
+            <p id="maGemsAutoHint" class="hidden text-xs mt-1 font-semibold text-emerald-700"></p>
           </div>
 
           <div>
@@ -372,6 +373,7 @@
             <input type="text" id="f_teamDaiSu" required placeholder="Bấm chọn hoặc gõ mã/tên Đại Sứ (VD: 0315DS, Mỹ Lệ, Ruby...)"
               onfocus="showTeamSuggestions(this.value)"
               oninput="showTeamSuggestions(this.value)"
+              onblur="autoSyncSuGiaCode(false)"
               class="w-full px-4 py-2.5 rounded-xl gems-input font-semibold" />
             <div id="teamSuggestBox" class="suggest-dropdown hidden"></div>
           </div>
@@ -1872,6 +1874,7 @@ const OFFICIAL_AMBASSADORS = [
       const valRaw = input.value;
       const val = valRaw.trim();
       const hintEl = document.getElementById('nameSpellHint');
+      autoSyncSuGiaCode(false);
       if (!val) {
         hintEl.classList.add('hidden');
         return;
@@ -1982,12 +1985,63 @@ const OFFICIAL_AMBASSADORS = [
     async function triggerGemsPoloConvert() {
       if (!selectedRawAvatarB64) return;
       // Dùng trực tiếp ảnh chân dung gốc sạch đẹp (không gọi API ảnh tốn phí/hết quota), lưu lên Google Drive khi gửi hồ sơ
-      generatedGemsAvatarDataUrl = 'data:image/jpeg;base64,' + selectedRawAvatarB64;
+      generatedGemsAvatarDataUrl = selectedRawAvatarB64.startsWith('data:')
+        ? selectedRawAvatarB64
+        : ('data:image/jpeg;base64,' + selectedRawAvatarB64);
       generatedAvatarTempKey = '';
       const st = document.getElementById('avatarStatusMsg');
       if (st) {
         st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
         st.textContent = 'Đã tải ảnh chân dung gốc thành công. Ảnh này sẽ được lưu hồ sơ và dùng in Thư Chúc Mừng sau khi Đại Sứ duyệt.';
+      }
+    }
+
+    let maGemsManuallyEdited = false;
+
+    function buildStandardSuGiaCode(rawCode, fullName, teamDaiSu) {
+      const nameTight = removeAccents(fullName).replace(/[^a-z0-9]/gi, '').toUpperCase();
+      if (!nameTight) return String(rawCode || '').trim().toUpperCase();
+      const nameNormSpace = removeAccents(fullName).replace(/[^a-z0-9\s]/gi, ' ').replace(/\s+/g, ' ').trim();
+      const matchedAmb = OFFICIAL_AMBASSADORS.find(a =>
+        removeAccents(a.name).replace(/[^a-z0-9\s]/gi, ' ').replace(/\s+/g, ' ').trim() === nameNormSpace
+      );
+      if (matchedAmb) return matchedAmb.code;
+
+      const team = String(teamDaiSu || '').trim().toUpperCase();
+      const raw = String(rawCode || '').trim().toUpperCase();
+      const m4 = team.match(/^(\d{4})(?:DS|TS)\b/);
+      if (m4) return `${m4[1]}SG${nameTight}`;
+      const m2 = team.match(/^(\d{2})TSGEMS\b/);
+      if (m2) {
+        const mr4 = raw.match(new RegExp('^(' + m2[1] + '\\d{2})\\s*SG'));
+        if (mr4) return `${mr4[1]}SG${nameTight}`;
+        return `${m2[1]}SG${nameTight}`;
+      }
+      return raw;
+    }
+
+    function autoSyncSuGiaCode(forceUpdate) {
+      const codeEl = document.getElementById('f_maGems');
+      const hintEl = document.getElementById('maGemsAutoHint');
+      const fullName = (document.getElementById('f_hoTen')?.value || '').trim();
+      const team = (document.getElementById('f_teamDaiSu')?.value || '').trim();
+      if (!codeEl || !fullName || fullName.split(/\s+/).length < 2 || !team) {
+        if (hintEl) hintEl.classList.add('hidden');
+        return;
+      }
+      const cur = codeEl.value.trim().toUpperCase();
+      const std = buildStandardSuGiaCode(cur, fullName, team);
+      if (!std || std === cur && !cur) {
+        if (hintEl) hintEl.classList.add('hidden');
+        return;
+      }
+      const isIncomplete = !cur || cur.length < 8 || /^(CHƯA CÓ|CHUA CO|\d{1,4}(?:SG|DS)?)$/i.test(cur);
+      if (forceUpdate || !maGemsManuallyEdited || isIncomplete) {
+        codeEl.value = std;
+      }
+      if (hintEl) {
+        hintEl.textContent = `Mã Sứ Giả GEMS chuẩn hệ thống: ${std}`;
+        hintEl.classList.remove('hidden');
       }
     }
 
@@ -2061,6 +2115,7 @@ const OFFICIAL_AMBASSADORS = [
     function selectTeam(name) {
       document.getElementById('f_teamDaiSu').value = name;
       document.getElementById('teamSuggestBox').classList.add('hidden');
+      autoSyncSuGiaCode(true);
     }
 
     document.addEventListener('click', (e) => {
@@ -2163,15 +2218,19 @@ const OFFICIAL_AMBASSADORS = [
         ? diaChiChiTiet
         : `${diaChiChiTiet}, ${tinh}`;
 
+      const teamDaiSuVal = document.getElementById('f_teamDaiSu').value.trim();
+      const stdMaGems = buildStandardSuGiaCode(document.getElementById('f_maGems').value.trim().toUpperCase(), hoTen, teamDaiSuVal);
+      if (stdMaGems) document.getElementById('f_maGems').value = stdMaGems;
+
       const payloadData = {
-        maGems: document.getElementById('f_maGems').value.trim().toUpperCase(),
+        maGems: stdMaGems || document.getElementById('f_maGems').value.trim().toUpperCase(),
         hoTen,
         ngaySinh: document.getElementById('f_ngaySinh').value.trim(),
         diaChi: fullAddress,
         soDienThoai: phone,
         email,
         totNghiep: document.getElementById('f_totNghiep').value,
-        teamDaiSu: document.getElementById('f_teamDaiSu').value.trim(),
+        teamDaiSu: teamDaiSuVal,
         hoanThanh3Level: document.getElementById('f_level').value,
         namMaySuGia: '',
         mayGhiDanh: document.getElementById('f_mayGhiDanh').value.trim(),

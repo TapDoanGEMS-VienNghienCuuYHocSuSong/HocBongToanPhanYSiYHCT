@@ -100,6 +100,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Dọn dẹp ảnh Base64 & tối ưu Sheet hết đơ', 'donDepToiUuSheetHetDo')
     .addItem('Gom & chuyển file lưu trữ về thư mục Y SĨ YHCT', 'gomFileVeThuMucYSiYHCT')
+    .addItem('Chuẩn hóa toàn bộ Mã Sứ Giả GEMS (cột C)', 'chuanHoaToanBoMaSuGia')
     .addItem('Chuẩn hóa toàn bộ cột Team Đại Sứ (theo Master_Dai_Su)', 'chuanHoaToanBoTeamDaiSu')
     .addItem('Chuẩn hóa mã Đại Sứ (0315DS Lê Ngọc Diễm Châu)', 'chuanHoaMaDaiSuToanHeThong')
     .addItem('Khởi tạo / Kiểm tra cấu trúc bảng', 'khoiTaoCauTrucBang')
@@ -1071,8 +1072,8 @@ function handlePublicRegistrationHighScale_(data, clientRequestId) {
   const phone = normalizePhone_(data.soDienThoai);
   const email = String(data.email || '').trim().toLowerCase();
   const ambNorm = normalizeAmbassadorForLearner_(fullName, data.maGems, data.teamDaiSu);
-  const maGems = ambNorm.maGems;
-  data.teamDaiSu = ambNorm.teamDaiSu;
+  data.teamDaiSu = standardizeTeamDaiSu_(ambNorm.teamDaiSu);
+  const maGems = standardizeSuGiaCode_(ambNorm.maGems, fullName, data.teamDaiSu);
 
   if (!fullName || fullName.split(/\s+/).length < 2) {
     return { ok: false, message: 'Vui lòng nhập đầy đủ Họ và tên có dấu tiếng Việt.' };
@@ -2067,6 +2068,60 @@ function standardizeTeamDaiSu_(rawTeam) {
   if (!hit) return raw;
   const branchTag = hit.branchPrefix ? (' (' + hit.branchPrefix + 'TSGEMS)') : '';
   return hit.code + ' - ' + hit.fullName + branchTag;
+}
+
+/** Chuẩn hóa Mã Số Sứ Giả GEMS theo quy tắc chung: <4_SỐ_ĐẠI_SỨ>SG<HỌ_TÊN_KHÔNG_DẤU_LIỀN> (tự tạo khi học viên quên). */
+function standardizeSuGiaCode_(rawCode, fullName, teamDaiSu) {
+  const nameTight = normalizeNameNoAccent_(fullName).replace(/[^a-z0-9]/g, '').toUpperCase();
+  const raw = String(rawCode || '').trim().toUpperCase();
+  if (!nameTight) return raw;
+
+  const list = getMasterAmbassadorsList_();
+  const nameNorm = normalizeNameNoAccent_(fullName);
+  for (let i = 0; i < list.length; i++) {
+    if (normalizeNameNoAccent_(list[i].fullName) === nameNorm && list[i].code) {
+      return list[i].code;
+    }
+  }
+
+  const teamStd = standardizeTeamDaiSu_(teamDaiSu).toUpperCase();
+  const m4 = teamStd.match(/^(\d{4})(?:DS|TS)\b/);
+  if (m4) return m4[1] + 'SG' + nameTight;
+
+  const m2 = teamStd.match(/^(\d{2})TSGEMS\b/);
+  if (m2) {
+    const mr4 = raw.match(new RegExp('^(' + m2[1] + '\\d{2})\\s*SG'));
+    if (mr4) return mr4[1] + 'SG' + nameTight;
+    return m2[1] + 'SG' + nameTight;
+  }
+  return raw || 'CHƯA CÓ';
+}
+
+/** Menu 1 chạm: Chuẩn hóa toàn bộ Mã Sứ Giả GEMS (cột C) cho các học viên quên hoặc gõ sai quy tắc. */
+function chuanHoaToanBoMaSuGia() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const shards = getAllMasterShardSheets_(ss);
+  let updated = 0;
+  shards.forEach(function (sh) {
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return;
+    const vals = sh.getRange(2, 3, lastRow - 1, 8).getDisplayValues(); // C..J
+    const outC = [];
+    let dirty = false;
+    for (let i = 0; i < vals.length; i++) {
+      const curC = String(vals[i][0] || '').trim();
+      const name = String(vals[i][1] || '').trim();
+      const team = String(vals[i][7] || '').trim();
+      const stdC = name ? standardizeSuGiaCode_(curC, name, team) : curC;
+      outC.push([stdC]);
+      if (stdC !== curC) { updated++; dirty = true; }
+    }
+    if (dirty) sh.getRange(2, 3, outC.length, 1).setValues(outC);
+  });
+  try {
+    SpreadsheetApp.getUi().alert('Đã chuẩn hóa xong ' + updated + ' Mã Sứ Giả GEMS (cột C) theo đúng quy tắc chung toàn hệ thống!');
+  } catch (_) {}
+  return { ok: true, updated: updated };
 }
 
 /** Menu 1 chạm: Chuẩn hóa toàn bộ cột Team Đại Sứ (cột J) trên tất cả các tab dữ liệu. */
