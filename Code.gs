@@ -100,6 +100,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Dọn dẹp ảnh Base64 & tối ưu Sheet hết đơ', 'donDepToiUuSheetHetDo')
     .addItem('Gom & chuyển file lưu trữ về thư mục Y SĨ YHCT', 'gomFileVeThuMucYSiYHCT')
+    .addItem('Chèn lại & đưa ảnh xuống dưới cùng trên Google Slides', 'suaLopAnhSlideXuongDuoiCung')
     .addItem('Chuẩn hóa toàn bộ Mã Sứ Giả GEMS (cột C)', 'chuanHoaToanBoMaSuGia')
     .addItem('Chuẩn hóa toàn bộ cột Team Đại Sứ (theo Master_Dai_Su)', 'chuanHoaToanBoTeamDaiSu')
     .addItem('Chuẩn hóa mã Đại Sứ (0315DS Lê Ngọc Diễm Châu)', 'chuanHoaMaDaiSuToanHeThong')
@@ -2178,6 +2179,59 @@ function getOrCreateYSiYHCTSubfolder_(subName) {
   const rootFolder = DriveApp.getFolderById(rootId);
   const it = rootFolder.getFoldersByName(subName);
   return it.hasNext() ? it.next() : rootFolder.createFolder(subName);
+}
+
+/** Menu 1 chạm: Chèn lại ảnh vuông chuẩn & chuyển lớp ảnh xuống DƯỚI CÙNG (sendToBack) trên các Thư Chúc Mừng đã tạo trong Google Slides. */
+function suaLopAnhSlideXuongDuoiCung() {
+  const cfg = getConfigMap_();
+  const presId = cfg.SLIDE_TEMPLATE_ID || '1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs';
+  const pres = SlidesApp.openById(presId);
+  const slides = pres.getSlides();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const master = ss.getSheetByName(SHEET_NAMES.MASTER);
+  const rows = master ? master.getRange(2, 1, Math.max(1, master.getLastRow() - 1), MASTER_HEADERS.length).getDisplayValues() : [];
+
+  // Map slidePageId -> avatarUrl
+  const avatarBySlide = {};
+  for (let i = 0; i < rows.length; i++) {
+    const sid = String(rows[i][28] || '').trim();
+    const av = String(rows[i][27] || '').trim();
+    if (sid && av) avatarBySlide[sid] = av;
+  }
+
+  const pageW = pres.getPageWidth();
+  const pageH = pres.getPageHeight();
+  const targetSize = pageW * 0.212; // Khít lòng vòng nguyệt quế
+  const targetLeft = pageW * 0.161 - targetSize / 2;
+  const targetTop = pageH * 0.422 - targetSize / 2;
+
+  let fixed = 0;
+  for (let s = 1; s < slides.length; s++) {
+    const sl = slides[s];
+    const sid = sl.getObjectId();
+    const imgs = sl.getImages();
+    // Tìm ảnh không phải ảnh nền toàn trang (ảnh avatar học viên)
+    for (let k = imgs.length - 1; k >= 0; k--) {
+      const im = imgs[k];
+      if (im.getWidth() < pageW * 0.6) {
+        im.setLeft(targetLeft).setTop(targetTop).setWidth(targetSize).setHeight(targetSize);
+        im.sendToBack();
+        fixed++;
+      }
+    }
+    // Đảm bảo ảnh nền/vòng nguyệt quế (nếu là image full-size) nằm phía trên ảnh avatar
+    for (let k = 0; k < imgs.length; k++) {
+      if (imgs[k].getWidth() >= pageW * 0.8) {
+        // Giữ ảnh nền ngay trên ảnh avatar nhưng dưới chữ
+        imgs[k].sendBackward();
+      }
+    }
+  }
+  pres.saveAndClose();
+  try {
+    SpreadsheetApp.getUi().alert('Đã căn chỉnh & chuyển lớp ảnh xuống dưới cùng cho ' + fixed + ' ảnh trên các trang Thư Chúc Mừng Google Slides!');
+  } catch (_) {}
+  return { ok: true, fixed: fixed };
 }
 
 /** Menu 1 chạm: Gom file Master Sheet, Slide mẫu và thư mục ảnh về cùng thư mục gốc Y SĨ YHCT. */
