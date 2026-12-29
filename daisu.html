@@ -471,15 +471,27 @@
       }
 
       grid.innerHTML = filtered.map((l, idx) => {
-        const certName = l.certificateName || (`Sứ giả ${toVietnameseTitleCase(l.hoTen)}`);
-        const hasAvatar = l.avatarGemsDataUrl && l.avatarGemsDataUrl.startsWith('data:image/');
+        const realIdx = allLearners.indexOf(l);
+        const isApproved = String(l.datHocBong || '').toUpperCase() === 'ĐẠT HỌC BỔNG';
+        const isNeedFix = String(l.datHocBong || '').toUpperCase().includes('BỔ SUNG');
+        const certName = isApproved ? (l.certificateName || (`Sứ giả ${toVietnameseTitleCase(l.hoTen)}`)) : toVietnameseTitleCase(l.hoTen);
+        const hasAvatar = l.avatarGemsDataUrl && (l.avatarGemsDataUrl.startsWith('data:image/') || l.avatarGemsDataUrl.startsWith('https://'));
         const avatarHtml = hasAvatar
-          ? `<img src="${l.avatarGemsDataUrl}" alt="${escapeHtml(certName)}" class="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shadow-sm shrink-0" />`
+          ? `<img src="${escapeHtml(l.avatarGemsDataUrl)}" alt="${escapeHtml(certName)}" class="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shadow-sm shrink-0" />`
           : `<div class="w-16 h-16 rounded-full bg-sky-100 border-2 border-sky-300 flex items-center justify-center text-xs font-extrabold text-[#0057B8] shrink-0">Chưa ảnh</div>`;
 
-        const slideBadge = l.slidePageId
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Đã lưu Slide</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Chưa tạo Slide</span>`;
+        const statusBadge = isApproved
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">ĐẠT HỌC BỔNG</span>`
+          : (isNeedFix
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">Cần bổ sung</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Chờ Đại Sứ duyệt</span>`);
+
+        const approveInfo = l.keToanXacNhan
+          ? `<div class="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate" title="${escapeHtml(l.keToanXacNhan)}">Xác nhận: ${escapeHtml(l.keToanXacNhan)}</div>`
+          : '';
+        const machineInfo = l.mayGhiDanh
+          ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2" title="${escapeHtml(l.mayGhiDanh)}">Máy: ${escapeHtml(l.mayGhiDanh)}</div>`
+          : '';
 
         return `
           <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
@@ -488,27 +500,76 @@
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                   <span class="px-2 py-0.5 rounded-full bg-sky-100 text-[#004099] text-[10px] font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
-                  ${slideBadge}
+                  ${statusBadge}
                 </div>
                 <div class="font-extrabold text-sm text-[#002D72] truncate" title="${escapeHtml(certName)}">${escapeHtml(certName)}</div>
-                <div class="text-xs text-slate-600 mt-0.5">SĐT: <strong>${escapeHtml(l.soDienThoai || '—')}</strong></div>
+                <div class="text-xs text-slate-600 mt-0.5">SĐT: <strong>${escapeHtml(l.soDienThoai || '—')}</strong> · ${escapeHtml(l.maGems || 'Chưa mã')}</div>
                 <div class="text-[11px] text-[#0057B8] truncate">${escapeHtml(l.ketQua3Level || '')}</div>
+                ${approveInfo}
+                ${machineInfo}
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-2 pt-1 border-t border-sky-100">
-              <button type="button" onclick="openCertificatePreview(${allLearners.indexOf(l)})"
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-sky-100">
+              ${!isApproved ? `
+              <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'APPROVE')"
+                class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
+                Duyệt Đạt Học Bổng
+              </button>
+              <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'NEED_FIX')"
+                class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold cursor-pointer">
+                Cần bổ sung
+              </button>` : `
+              <button type="button" onclick="openCertificatePreview(${realIdx})"
                 class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
                 Xem &amp; Tải Thư
-              </button>
-              <button type="button" onclick="triggerUploadForLearner(${allLearners.indexOf(l)})"
-                class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold cursor-pointer">
-                ${hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh áo GEMS'}
+              </button>`}
+              <button type="button" onclick="triggerUploadForLearner(${realIdx})"
+                class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-bold cursor-pointer">
+                ${hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh'}
               </button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function ambassadorApproveLearner(learnerIdx, decision) {
+      const l = allLearners[learnerIdx];
+      if (!l || !currentAmb) return;
+      let note = '';
+      if (decision === 'NEED_FIX') {
+        note = window.prompt('Nhập nội dung cần học viên bổ sung hồ sơ:', l.ghiChu || '');
+        if (note === null) return;
+      } else {
+        const ok = window.confirm(`Xác nhận DUYỆT ĐẠT HỌC BỔNG cho học viên "${l.hoTen}" (${l.soDienThoai})?\n\nHệ thống sẽ tự động gắn danh xưng "Sứ giả", tạo Thư Chúc Mừng và gửi qua email cho học viên.`);
+        if (!ok) return;
+      }
+      const apiUrl = getAppsScriptUrl();
+      if (!apiUrl) return showInfo('Thiếu cấu hình', 'Chưa cấu hình URL Apps Script.');
+      document.getElementById('portalStatusBar').textContent = 'Đang lưu kết quả xét duyệt của Đại Sứ...';
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'ambassadorApproveRow',
+            phone: currentAmb.phone,
+            recordKey: l.recordKey,
+            decision: decision,
+            note: note
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          showInfo('Thành công', data.message || 'Đã cập nhật xét duyệt!');
+          await loadLearners();
+        } else {
+          showInfo('Không thể duyệt', (data && data.message) || 'Bạn chỉ có quyền duyệt học viên thuộc nhóm mình.');
+        }
+      } catch (err) {
+        showInfo('Lỗi kết nối', 'Vui lòng thử lại sau vài giây.');
+      }
     }
 
     /* ==================== 3. VẼ THƯ CHÚC MỪNG CHUẨN HD 1920x1080 (KHỚP 100% MẪU GEMS) ==================== */

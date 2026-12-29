@@ -98,6 +98,8 @@ function onOpen() {
     .addItem('Kiểm tra sức khỏe Cloud Run + Apps Script', 'kiemTraSucKhoeCloudRunSongSong')
     .addItem('Cài đặt giám sát tự động 15 phút (Cloud Run + Gmail)', 'caiDatGiamSatCloudRun15Phut')
     .addSeparator()
+    .addItem('Dọn dẹp ảnh Base64 & tối ưu Sheet hết đơ', 'donDepToiUuSheetHetDo')
+    .addItem('Chuẩn hóa toàn bộ cột Team Đại Sứ (theo Master_Dai_Su)', 'chuanHoaToanBoTeamDaiSu')
     .addItem('Chuẩn hóa mã Đại Sứ (0315DS Lê Ngọc Diễm Châu)', 'chuanHoaMaDaiSuToanHeThong')
     .addItem('Khởi tạo / Kiểm tra cấu trúc bảng', 'khoiTaoCauTrucBang')
     .addToUi();
@@ -979,6 +981,7 @@ function doPost(e) {
     if (action === 'submitForm') return jsonResponse_(handlePublicRegistrationHighScale_(payload.data || {}, payload.clientRequestId || ''));
     if (action === 'ambassadorLogin') return jsonResponse_(handleAmbassadorLogin_(payload.phone, payload.fullName));
     if (action === 'ambassadorGetLearners') return jsonResponse_(handleAmbassadorGetLearners_(payload));
+    if (action === 'ambassadorApproveRow') return jsonResponse_(handleAmbassadorApproveRow_(payload));
     if (action === 'adminLogin') {
       const ok = verifyAdminPin_(payload.pin);
       return jsonResponse_({ ok: ok, message: ok ? 'Đăng nhập quản trị thành công.' : 'Mã PIN quản trị chưa chính xác.' });
@@ -1136,7 +1139,7 @@ function handlePublicRegistrationHighScale_(data, clientRequestId) {
       "'" + phone,
       email,
       String(data.totNghiep || '').trim(),
-      String(data.teamDaiSu || '').trim(),
+      standardizeTeamDaiSu_(data.teamDaiSu),
       String(data.hoanThanh3Level || examCheck.suggestedDropdown || '').trim(),
       String(data.namMaySuGia || '').trim(),
       String(data.mayGhiDanh || '').trim(),
@@ -1153,8 +1156,8 @@ function handlePublicRegistrationHighScale_(data, clientRequestId) {
       examCheck.statusLabel,
       examCheck.summaryText,
       activeCohort,
-      '', // Tên Thư Chúc Mừng chỉ tự động gắn "Sứ giả " sau khi Kế toán duyệt xong
-      String(data.avatarGemsDataUrl || '').slice(0, 48000),
+      '', // Tên Thư Chúc Mừng chỉ tự động gắn "Sứ giả " sau khi Đại Sứ/Kế toán duyệt xong
+      saveAvatarToDriveUrl_(data.avatarGemsDataUrl, phone, fullName),
       '',
       data.avatarGemsDataUrl ? 'ĐÃ NỘP ẢNH ÁO GEMS' : 'CHƯA CÓ ẢNH'
     ];
@@ -1895,8 +1898,11 @@ function handleAmbassadorGetLearners_(payload) {
         email: String(r[7] || '').trim(),
         teamDaiSu: teamRaw,
         ketQua3Level: String(r[23] || 'CHƯA CÓ KẾT QUẢ THI').trim(),
+        mayGhiDanh: String(r[12] || '').trim(),
+        keToanXacNhan: String(r[13] || '').trim(),
         datHocBong: String(r[14] || '').trim(),
         capThuChucMung: String(r[15] || '').trim(),
+        ghiChu: String(r[18] || '').trim(),
         khoaHoc: rowCohort,
         avatarGemsDataUrl: String(r[27] || '').trim(),
         slidePageId: slidePageId,
@@ -1913,4 +1919,201 @@ function handleAmbassadorGetLearners_(payload) {
     total: learners.length,
     learners: learners
   };
+}
+
+/** Đại Sứ xét duyệt xác nhận học viên thuộc đúng nhóm/nhánh của mình (thay vai trò Kế toán). */
+function handleAmbassadorApproveRow_(payload) {
+  const login = handleLookupAmbassadorByPhone_(payload.phone);
+  if (!login.found || !login.ambassador) return { ok: false, message: 'Phiên Đại Sứ không hợp lệ.' };
+  const amb = login.ambassador;
+  const keyClean = String(payload.recordKey || '').trim();
+  const decision = String(payload.decision || 'APPROVE').toUpperCase();
+  const note = String(payload.note || '').trim();
+  if (!keyClean) return { ok: false, message: 'Thiếu mã hồ sơ cần xét duyệt.' };
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, message: 'Hệ thống đang bận, vui lòng thử lại sau 3 giây.' };
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const shards = getAllMasterShardSheets_(ss);
+    let targetSheet = null, targetRowNum = -1;
+    for (let s = 0; s < shards.length; s++) {
+      const sh = shards[s];
+      if (sh.getLastRow() < 2) continue;
+      const hit = sh.getRange(2, 20, sh.getLastRow() - 1, 1).createTextFinder(keyClean).matchEntireCell(true).findNext();
+      if (hit) { targetSheet = sh; targetRowNum = hit.getRow(); break; }
+    }
+    if (!targetSheet) return { ok: false, message: 'Không tìm thấy hồ sơ học viên.' };
+
+    const row = targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).getValues()[0];
+    while (row.length < MASTER_HEADERS.length) row.push('');
+
+    // Kiểm tra phân quyền chặt chẽ: Đại Sứ chỉ được duyệt học viên thuộc nhóm/nhánh của mình
+    const teamRaw = String(row[9] || '').trim();
+    const teamNorm = normalizeNameNoAccent_(teamRaw);
+    const maGems = String(row[2] || '').trim().toUpperCase();
+    const ambNameNorm = normalizeNameNoAccent_(amb.fullName);
+    const ambCodeLow = String(amb.code || '').toLowerCase();
+    const matchCode = ambCodeLow && (teamRaw.toLowerCase().indexOf(ambCodeLow) !== -1 || maGems.toLowerCase().indexOf(ambCodeLow.slice(0, 4)) === 0);
+    const matchName = ambNameNorm && teamNorm.indexOf(ambNameNorm) !== -1;
+    const matchBranch = amb.isLeader && amb.branchPrefix && (teamRaw.indexOf(amb.branchPrefix + 'TSGEMS') !== -1 || maGems.indexOf(amb.branchPrefix) === 0);
+    if (!matchCode && !matchName && !matchBranch) {
+      return { ok: false, message: 'Bạn chỉ có quyền xét duyệt học viên thuộc nhóm/nhánh của mình.' };
+    }
+
+    const nowStr = formatNow_();
+    let msg = '';
+    if (decision === 'APPROVE') {
+      row[13] = 'Đã duyệt · ' + amb.code + ' ' + amb.displayName + ' (' + nowStr + ')';
+      row[14] = 'ĐẠT HỌC BỔNG';
+      const suGiaName = formatSuGiaTitle_(row[3]);
+      if (suGiaName) row[26] = suGiaName;
+      const autoRes = triggerCongratulationLetterAndEmail_(row, keyClean);
+      if (autoRes && autoRes.slideUrl) row[28] = autoRes.slideUrl;
+      if (autoRes && autoRes.emailSent) row[15] = 'Đã gửi thư chúc mừng';
+      msg = 'Đã duyệt ĐẠT HỌC BỔNG cho ' + suGiaName + (autoRes && autoRes.emailSent ? ' và tự động gửi Thư chúc mừng qua email!' : '!');
+    } else {
+      row[13] = 'Cần bổ sung · ' + amb.code + ' (' + nowStr + ')';
+      row[14] = 'Cần bổ sung hồ sơ';
+      if (note) row[18] = (row[18] ? row[18] + ' | ' : '') + '[' + amb.code + ']: ' + note;
+      msg = 'Đã ghi nhận yêu cầu bổ sung hồ sơ.';
+    }
+    row[21] = 'Đã duyệt bởi Đại Sứ';
+    row[22] = nowStr;
+    targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
+    ghiNhatKy_('DAI_SU', 'DUYET_' + decision, 0, 1, 'THÀNH CÔNG', amb.code + ' -> ' + row[3]);
+    return { ok: true, message: msg };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==================== CHUẨN HÓA TEAM ĐẠI SỨ & CHỐNG ĐƠ SHEET ==================== */
+/** Chuẩn hóa mọi biến thể tên/mã Đại Sứ về 1 định dạng duy nhất: "<MÃ> - <HỌ TÊN IN HOA> (<MÃ_NHÁNH>TSGEMS)". */
+function standardizeTeamDaiSu_(rawTeam) {
+  const raw = String(rawTeam || '').trim();
+  if (!raw) return '';
+  const list = getMasterAmbassadorsList_();
+  const rawNorm = normalizeNameNoAccent_(raw);
+  const digitsMatch = raw.match(/\b0?(\d{3,4})\b/);
+  const code4 = digitsMatch ? ('0' + digitsMatch[1]).slice(-4) : '';
+
+  let hit = null;
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (a.code && raw.toUpperCase().indexOf(a.code) !== -1) { hit = a; break; }
+  }
+  if (!hit && code4) {
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].code && list[i].code.indexOf(code4) === 0) { hit = list[i]; break; }
+    }
+  }
+  if (!hit) {
+    for (let i = 0; i < list.length; i++) {
+      const n = normalizeNameNoAccent_(list[i].fullName);
+      if (n.length >= 6 && rawNorm.indexOf(n) !== -1) { hit = list[i]; break; }
+    }
+  }
+  if (!hit) return raw;
+  const branchTag = hit.branchPrefix ? (' (' + hit.branchPrefix + 'TSGEMS)') : '';
+  return hit.code + ' - ' + hit.fullName + branchTag;
+}
+
+/** Menu 1 chạm: Chuẩn hóa toàn bộ cột Team Đại Sứ (cột J) trên tất cả các tab dữ liệu. */
+function chuanHoaToanBoTeamDaiSu() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const shards = getAllMasterShardSheets_(ss);
+  let updated = 0;
+  shards.forEach(function (sh) {
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return;
+    const rng = sh.getRange(2, 10, lastRow - 1, 1);
+    const vals = rng.getDisplayValues();
+    let changed = false;
+    for (let i = 0; i < vals.length; i++) {
+      const cur = String(vals[i][0] || '').trim();
+      if (!cur) continue;
+      const std = standardizeTeamDaiSu_(cur);
+      if (std && std !== cur) {
+        vals[i][0] = std;
+        updated++;
+        changed = true;
+      }
+    }
+    if (changed) rng.setValues(vals);
+  });
+  SpreadsheetApp.getUi().alert('Đã chuẩn hóa xong ' + updated + ' dòng cột Team Đại Sứ theo đúng quy tắc mã số + tên của Master_Dai_Su!');
+  return { ok: true, updated: updated };
+}
+
+/** Lưu ảnh chân dung lên Google Drive (thư mục Anh_Ho_So_HocBong) thay vì nhét chuỗi Base64 48.000 ký tự gây đơ Sheet. */
+function saveAvatarToDriveUrl_(dataUrl, phone, fullName) {
+  const s = String(dataUrl || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  const m = s.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!m) return '';
+  try {
+    const mime = m[1];
+    const ext = mime.indexOf('png') !== -1 ? 'png' : 'jpg';
+    const bytes = Utilities.base64Decode(m[2]);
+    const folderName = 'Anh_Ho_So_HocBong';
+    const it = DriveApp.getFoldersByName(folderName);
+    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);
+    const safePhone = String(phone || '').replace(/\D/g, '') || 'HV';
+    const blob = Utilities.newBlob(bytes, mime, 'AVT_' + safePhone + '_' + Date.now() + '.' + ext);
+    const file = folder.createFile(blob);
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (_) {}
+    return 'https://lh3.googleusercontent.com/d/' + file.getId();
+  } catch (e) {
+    return '';
+  }
+}
+
+/** Menu 1 chạm: Chuyển toàn bộ chuỗi Base64 khổng lồ cũ trong Sheet sang link Drive & cắt dòng trống thừa để hết đơ hoàn toàn. */
+function donDepToiUuSheetHetDo() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = ss.getSheets();
+  let converted = 0, clearedBackupB64 = 0, trimmedRows = 0;
+
+  sheets.forEach(function (sh) {
+    const name = sh.getName();
+    const lastRow = sh.getLastRow();
+    const lastCol = sh.getLastColumn();
+    if (lastRow >= 2 && lastCol >= 28) {
+      // Cột 28 ở các tab Master (hoặc cột 30 ở tab Kho_LuuTru_AnToan) chứa Base64 ảnh
+      const b64Col = (name === SHEET_NAMES.BACKUP) ? 30 : 28;
+      if (b64Col <= lastCol) {
+        const rng = sh.getRange(2, b64Col, lastRow - 1, 1);
+        const vals = rng.getValues();
+        const phones = sh.getRange(2, (name === SHEET_NAMES.BACKUP) ? 9 : 7, lastRow - 1, 1).getDisplayValues();
+        let dirty = false;
+        for (let i = 0; i < vals.length; i++) {
+          const v = String(vals[i][0] || '');
+          if (v.length > 500 && v.indexOf('data:image/') === 0) {
+            if (name === SHEET_NAMES.BACKUP) {
+              vals[i][0] = '[Đã lưu ở Master]';
+              clearedBackupB64++;
+            } else {
+              vals[i][0] = saveAvatarToDriveUrl_(v, phones[i][0], '') || '';
+              converted++;
+            }
+            dirty = true;
+          }
+        }
+        if (dirty) rng.setValues(vals);
+      }
+    }
+    // Cắt bớt dòng trống thừa (giữ lại tối đa 50 dòng trống dưới dòng dữ liệu cuối) để giảm tải trình duyệt
+    const maxR = sh.getMaxRows();
+    const keep = Math.max(lastRow + 50, 100);
+    if (maxR > keep + 100) {
+      sh.deleteRows(keep + 1, maxR - keep);
+      trimmedRows += (maxR - keep);
+    }
+  });
+
+  SpreadsheetApp.getUi().alert(
+    'Tối ưu Google Sheet hoàn tất!\n• Đã chuyển ' + converted + ' ảnh Base64 khổng lồ sang link Drive nhẹ.\n• Đã dọn ' + clearedBackupB64 + ' chuỗi Base64 trùng trong tab sao lưu.\n• Đã cắt gọn ' + trimmedRows + ' dòng trống thừa.\n\nAnh/chị tải lại trang (F5) sẽ thấy Google Sheet chạy mượt tức thì!'
+  );
 }

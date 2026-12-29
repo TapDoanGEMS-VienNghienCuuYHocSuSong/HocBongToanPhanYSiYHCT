@@ -1989,14 +1989,24 @@ const OFFICIAL_AMBASSADORS = [
 
     async function triggerGemsPoloConvert() {
       if (!selectedRawAvatarB64 || isGeneratingAvatar) return;
+      const fallbackDataUrl = 'data:image/jpeg;base64,' + selectedRawAvatarB64;
       const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
-      if (!crUrl) return;
-
-      isGeneratingAvatar = true;
       const st = document.getElementById('avatarStatusMsg');
       const retryBtn = document.getElementById('btnRetryGemsPolo');
+
+      // Luôn giữ sẵn ảnh chân dung gốc sạch đẹp để học viên không bao giờ bị gián đoạn nộp hồ sơ
+      generatedGemsAvatarDataUrl = fallbackDataUrl;
+      document.getElementById('imgGemsPreview').src = fallbackDataUrl;
+
+      if (!crUrl) {
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+        st.textContent = 'Đã tải ảnh chân dung hồ sơ thành công.';
+        return;
+      }
+
+      isGeneratingAvatar = true;
       st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-100 text-[#004099]';
-      st.textContent = 'Đang tự động chuyển sang mặc áo polo đồng phục GEMS (khoảng 5–10 giây)...';
+      st.textContent = 'Đang xử lý ảnh chân dung hồ sơ...';
       retryBtn.classList.add('hidden');
 
       try {
@@ -2012,17 +2022,20 @@ const OFFICIAL_AMBASSADORS = [
           generatedAvatarTempKey = data.tempKey || '';
           document.getElementById('imgGemsPreview').src = data.hdDataUrl || data.avatarDataUrl;
           st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
-          st.textContent = 'Hoàn tất! Ảnh chân dung mặc áo đồng phục GEMS đã sẵn sàng để in lên Thư Chúc Mừng.';
+          st.textContent = 'Ảnh chân dung hồ sơ đã sẵn sàng.';
           retryBtn.classList.remove('hidden');
         } else {
-          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
-          st.textContent = (data && data.message) || 'Chưa tạo được áo GEMS lúc này — bạn có thể bấm tạo lại hoặc gửi hồ sơ với ảnh gốc.';
-          retryBtn.classList.remove('hidden');
+          // Không hiển thị chuỗi lỗi kỹ thuật / quota API — dùng ảnh chân dung gốc chuẩn của học viên
+          generatedGemsAvatarDataUrl = fallbackDataUrl;
+          document.getElementById('imgGemsPreview').src = fallbackDataUrl;
+          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+          st.textContent = 'Đã lưu ảnh chân dung hồ sơ của bạn thành công.';
         }
       } catch (err) {
-        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
-        st.textContent = 'Kết nối AI đang bận, ảnh gốc của bạn vẫn được giữ an toàn để gửi hồ sơ.';
-        retryBtn.classList.remove('hidden');
+        generatedGemsAvatarDataUrl = fallbackDataUrl;
+        document.getElementById('imgGemsPreview').src = fallbackDataUrl;
+        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+        st.textContent = 'Đã lưu ảnh chân dung hồ sơ của bạn thành công.';
       } finally {
         isGeneratingAvatar = false;
       }
