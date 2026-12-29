@@ -86,46 +86,44 @@
 
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
 
-    <!-- KHỐI ĐĂNG NHẬP ĐẠI SỨ BẰNG SỐ ĐIỆN THOẠI -> TỰ ĐỘNG ĐIỀN HỌ TÊN -->
-    <section id="loginSection" class="max-w-lg mx-auto glass-card rounded-3xl p-7 md:p-9 text-center">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-100 text-[#0057B8] mb-3">
-        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <!-- KHỐI ĐĂNG NHẬP ĐẠI SỨ -->
+    <section id="loginSection" class="max-w-3xl mx-auto my-6 md:my-10 glass-card rounded-[2rem] p-8 sm:p-12 md:p-16 text-center">
+      <div class="flex justify-center mb-6">
+        <img src="./assets/logo_gems_goc.png" alt="Tập đoàn GEMS"
+          class="w-24 h-24 md:w-32 md:h-32 rounded-full bg-white p-1.5 object-contain shadow-xl ring-4 ring-sky-200/80" />
       </div>
-      <h2 class="text-2xl font-extrabold text-[#0057B8]">Đăng Nhập Quý Đại Sứ</h2>
-      <p class="text-xs md:text-sm text-[#004494] mt-1.5">
-        Nhập <strong>Số điện thoại Đại Sứ</strong> — hệ thống tự động nhận diện và điền chính xác <strong>Họ và tên</strong> để bạn đăng nhập tải Thư Chúc Mừng cho học viên.
-      </p>
+      <h2 class="text-3xl md:text-5xl font-extrabold text-[#0057B8] tracking-tight">Đăng Nhập Quý Đại Sứ</h2>
 
-      <form id="ambLoginForm" class="mt-6 space-y-4 text-left" onsubmit="handleAmbassadorLogin(event)" autocomplete="off">
+      <form id="ambLoginForm" class="mt-8 md:mt-10 space-y-6 text-left" onsubmit="handleAmbassadorLogin(event)" autocomplete="off">
         <div>
-          <label for="ambPhone" class="block text-sm font-bold text-[#004099] mb-1.5">Số điện thoại Đại Sứ <span class="text-red-500">*</span></label>
-          <input type="tel" id="ambPhone" required placeholder="Nhập 10 số điện thoại (VD: 0988543456)"
+          <label for="ambPhone" class="block text-base md:text-xl font-bold text-[#004099] mb-2.5">Số điện thoại Đại Sứ <span class="text-red-500">*</span></label>
+          <input type="tel" id="ambPhone" required placeholder="Nhập số điện thoại Đại Sứ"
             oninput="handlePhoneLookupLive()"
-            class="w-full px-4 py-3 rounded-xl gems-input font-bold text-base" />
-          <p id="phoneLookupMsg" class="text-xs mt-1.5 font-semibold hidden"></p>
+            class="w-full px-6 py-4 md:py-5 rounded-2xl gems-input font-bold text-lg md:text-2xl" />
+          <p id="phoneLookupMsg" class="text-sm md:text-base mt-2 font-semibold hidden"></p>
         </div>
 
         <div>
-          <label for="ambName" class="block text-sm font-bold text-[#004099] mb-1.5">Họ và tên Đại Sứ (Tự động điền)</label>
-          <input type="text" id="ambName" readonly placeholder="Hệ thống tự động điền khi bạn nhập đúng SĐT"
-            class="w-full px-4 py-3 rounded-xl bg-sky-50/80 border-1.5 border-sky-300 text-[#002D72] font-extrabold uppercase" />
-          <div id="ambBadgeRow" class="hidden mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span id="ambCodeBadge" class="px-2.5 py-0.5 rounded-full bg-[#0057B8] text-white font-extrabold"></span>
-            <span id="ambGroupBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold"></span>
+          <label for="ambName" class="block text-base md:text-xl font-bold text-[#004099] mb-2.5">Họ và tên Đại Sứ</label>
+          <input type="text" id="ambName" readonly placeholder=""
+            class="w-full px-6 py-4 md:py-5 rounded-2xl bg-sky-50/80 border-2 border-sky-300 text-[#002D72] font-extrabold text-lg md:text-2xl uppercase" />
+          <div id="ambBadgeRow" class="hidden mt-3 flex flex-wrap items-center gap-2.5 text-sm md:text-base">
+            <span id="ambCodeBadge" class="px-4 py-1 rounded-full bg-[#0057B8] text-white font-extrabold"></span>
+            <span id="ambGroupBadge" class="px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold"></span>
           </div>
         </div>
 
-        <div id="needUpdateBox" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-900">
+        <div id="needUpdateBox" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-4 text-sm md:text-base text-amber-900">
           <p class="font-bold">Số điện thoại chưa có trong hồ sơ gốc Đại Sứ GEMS.</p>
           <a href="https://tapdoangems-viennghiencuuyhocsusong.github.io/YEP/DaiSu/" target="_blank" rel="noopener"
-            class="inline-block mt-2 px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold">
+            class="inline-block mt-2.5 px-6 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold">
             Cập nhật Hồ sơ Đại Sứ ngay
           </a>
         </div>
 
-        <div class="pt-2 text-center">
+        <div class="pt-4 text-center">
           <button type="submit" id="btnAmbLogin" disabled
-            class="btn-ocean-3d disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold px-10 py-3 rounded-full text-sm md:text-base cursor-pointer">
+            class="btn-ocean-3d disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold w-full sm:w-auto px-14 py-4 md:py-5 rounded-full text-lg md:text-2xl cursor-pointer">
             Đăng Nhập Cổng Đại Sứ
           </button>
         </div>
@@ -142,7 +140,6 @@
             <span id="portalAmbGroup" class="px-3 py-1 rounded-full bg-sky-100 text-[#004099] text-xs font-bold"></span>
           </div>
           <h2 id="portalAmbWelcome" class="text-xl md:text-2xl font-extrabold text-[#00347A] mt-1.5"></h2>
-          <p class="text-xs text-[#0057B8] mt-0.5">Chọn học viên bên dưới để xem, trình chiếu hoặc tải Thư Chúc Mừng (PNG / PDF / Google Slides) gửi cho học viên.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <a id="btnOpenMasterSlides" href="https://docs.google.com/presentation/d/1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs/edit" target="_blank" rel="noopener"
@@ -195,7 +192,6 @@
     <div class="relative z-[182] bg-white rounded-3xl max-w-5xl w-full my-auto shadow-2xl border-2 border-amber-300 overflow-hidden">
       <div class="ocean-header text-white px-12 py-3.5 relative text-center">
         <h3 id="certModalTitle" class="text-base md:text-lg font-extrabold uppercase tracking-wide">Thư Chúc Mừng Học Bổng GEMS</h3>
-        <p class="text-xs text-sky-100 mt-0.5">Bấm Tải Ảnh PNG hoặc In/Lưu PDF để gửi trực tiếp cho Quý học viên</p>
         <button type="button" onclick="closeCertModal()" aria-label="Đóng"
           class="absolute right-3.5 top-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 text-white font-extrabold flex items-center justify-center cursor-pointer">✕</button>
       </div>
@@ -310,12 +306,16 @@
         const asUrl = getAppsScriptUrl();
 
         if (crUrl) {
-          const r = await fetch(`${crUrl}/api/ambassador/lookup-phone?phone=${encodeURIComponent(phone)}&_t=${Date.now()}`, { cache: 'no-store' });
-          data = await r.json();
-        } else if (asUrl) {
+          try {
+            const r = await fetch(`${crUrl}/api/ambassador/lookup-phone?phone=${encodeURIComponent(phone)}&_t=${Date.now()}`, { cache: 'no-store' });
+            if (r.ok) data = await r.json();
+          } catch (_) {}
+        }
+        if ((!data || !data.ok) && asUrl) {
           const r = await fetch(`${asUrl}?action=lookupAmbassadorByPhone&phone=${encodeURIComponent(phone)}&_t=${Date.now()}`, { cache: 'no-store' });
           data = await r.json();
-        } else {
+        }
+        if (!data) {
           showInfo('Chưa kết nối máy chủ', 'Hệ thống đang hoàn tất kết nối dữ liệu.');
           return;
         }
