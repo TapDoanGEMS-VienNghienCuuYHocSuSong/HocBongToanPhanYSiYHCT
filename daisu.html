@@ -107,9 +107,14 @@
           <label for="ambName" class="block text-base md:text-xl font-bold text-[#004099] mb-2.5">Họ và tên Đại Sứ</label>
           <input type="text" id="ambName" readonly placeholder=""
             class="w-full px-6 py-4 md:py-5 rounded-2xl bg-sky-50/80 border-2 border-sky-300 text-[#002D72] font-extrabold text-lg md:text-2xl uppercase" />
-          <div id="ambBadgeRow" class="hidden mt-3 flex flex-wrap items-center gap-2.5 text-sm md:text-base">
-            <span id="ambCodeBadge" class="px-4 py-1 rounded-full bg-[#0057B8] text-white font-extrabold"></span>
-            <span id="ambGroupBadge" class="px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold"></span>
+          <div id="ambBadgeRow" class="hidden mt-3 flex flex-wrap items-center gap-3 text-sm md:text-base">
+            <img id="ambLoginAvatar" src="./assets/logo_gems_goc.png" alt="Ảnh Đại Sứ"
+              onerror="this.src='./assets/logo_gems_goc.png'"
+              class="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shadow bg-white shrink-0" />
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="ambCodeBadge" class="px-4 py-1 rounded-full bg-[#0057B8] text-white font-extrabold"></span>
+              <span id="ambGroupBadge" class="px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold"></span>
+            </div>
           </div>
         </div>
 
@@ -130,37 +135,73 @@
       </form>
     </section>
 
-    <!-- DASHBOARD TẢI THƯ CHÚC MỪNG CHO HỌC VIÊN -->
+    <!-- DASHBOARD QUẢN LÝ & XÉT DUYỆT HỒ SƠ CHO ĐẠI SỨ -->
     <section id="portalSection" class="hidden space-y-5">
-      <!-- Thanh chào mừng Đại Sứ -->
-      <div class="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="portalAmbCode" class="px-3 py-1 rounded-full bg-[#0057B8] text-white text-xs font-extrabold"></span>
-            <span id="portalAmbGroup" class="px-3 py-1 rounded-full bg-sky-100 text-[#004099] text-xs font-bold"></span>
+      <!-- Thanh chào mừng Đại Sứ kèm Ảnh chân dung Google Drive -->
+      <div class="glass-card rounded-3xl p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="relative shrink-0">
+            <img id="portalAmbAvatar" src="./assets/logo_gems_goc.png" alt="Ảnh Quý Đại Sứ"
+              onerror="this.src='./assets/logo_gems_goc.png'"
+              class="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover border-4 border-amber-400 shadow-lg bg-white" />
+            <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-white text-[11px] font-black shadow">✓</span>
           </div>
-          <h2 id="portalAmbWelcome" class="text-xl md:text-2xl font-extrabold text-[#00347A] mt-1.5"></h2>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="portalAmbCode" class="px-3 py-1 rounded-full bg-[#0057B8] text-white text-xs font-extrabold"></span>
+              <span id="portalAmbGroup" class="px-3 py-1 rounded-full bg-sky-100 text-[#004099] text-xs font-bold"></span>
+            </div>
+            <h2 id="portalAmbWelcome" class="text-xl md:text-2xl font-extrabold text-[#00347A] mt-1.5 truncate"></h2>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <a id="btnOpenMasterSlides" href="https://docs.google.com/presentation/d/1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs/edit" target="_blank" rel="noopener"
-            class="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow">
+            class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow">
             Mở Kho Google Slides
           </a>
-          <button type="button" onclick="loadLearners()" class="px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow cursor-pointer">
+          <button type="button" onclick="loadLearners()" class="px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow cursor-pointer">
             Làm mới danh sách
           </button>
-          <button type="button" onclick="logoutAmbassador()" class="px-4 py-2 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+          <button type="button" onclick="logoutAmbassador()" class="px-4 py-2.5 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
             Đăng xuất
           </button>
         </div>
       </div>
 
-      <!-- Bộ lọc -->
-      <div class="glass-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-        <input type="text" id="filterSearch" oninput="renderLearnerGrid()" placeholder="Tìm theo tên học viên, SĐT, mã GEMS..."
-          class="md:col-span-2 px-4 py-2.5 rounded-xl gems-input text-sm font-semibold" />
+      <!-- Thẻ lọc nhanh theo tư duy xét duyệt (KPI Filter Pills) -->
+      <div id="kpiFilterBar" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-status="ALL" onclick="setStatusFilter('ALL')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-[#0057B8] text-white border-[#0057B8] shadow-sm">
+          Tất cả (<span id="kpiAll">0</span>)
+        </button>
+        <button type="button" data-status="READY_3L" onclick="setStatusFilter('READY_3L')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50">
+          Ưu tiên duyệt · Đủ 3 Level (<span id="kpiReady3L">0</span>)
+        </button>
+        <button type="button" data-status="PENDING" onclick="setStatusFilter('PENDING')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-white text-[#004099] border-sky-300 hover:bg-sky-50">
+          Chờ duyệt (<span id="kpiPending">0</span>)
+        </button>
+        <button type="button" data-status="APPROVED" onclick="setStatusFilter('APPROVED')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-white text-teal-800 border-teal-300 hover:bg-teal-50">
+          Đã duyệt Đạt Học Bổng (<span id="kpiApproved">0</span>)
+        </button>
+        <button type="button" data-status="NEED_FIX" onclick="setStatusFilter('NEED_FIX')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-white text-amber-800 border-amber-300 hover:bg-amber-50">
+          Cần bổ sung (<span id="kpiNeedFix">0</span>)
+        </button>
+        <button type="button" data-status="NO_PHOTO" onclick="setStatusFilter('NO_PHOTO')"
+          class="kpi-pill px-4 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+          Chưa có ảnh (<span id="kpiNoPhoto">0</span>)
+        </button>
+      </div>
 
-        <select id="filterCohort" onchange="loadLearners()" class="px-3.5 py-2.5 rounded-xl gems-input text-sm font-bold cursor-pointer">
+      <!-- Bộ lọc & Tìm kiếm nâng cao -->
+      <div class="glass-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <input type="text" id="filterSearch" oninput="onFilterChange()" placeholder="Tìm theo họ tên, SĐT, email, mã GEMS, máy ghi danh, địa chỉ, ghi chú..."
+          class="md:col-span-5 px-4 py-2.5 rounded-xl gems-input text-sm font-semibold" />
+
+        <select id="filterCohort" onchange="loadLearners()" class="md:col-span-2 px-3.5 py-2.5 rounded-xl gems-input text-sm font-bold cursor-pointer">
           <option value="ALL">Tất cả các Khóa</option>
           <option value="K04">Khóa K04</option>
           <option value="K05">Khóa K05</option>
@@ -169,22 +210,55 @@
           <option value="K08">Khóa K08</option>
         </select>
 
-        <select id="filterScope" onchange="loadLearners()" class="px-3.5 py-2.5 rounded-xl gems-input text-sm font-bold cursor-pointer">
+        <select id="filterScope" onchange="loadLearners()" class="md:col-span-2 px-3.5 py-2.5 rounded-xl gems-input text-sm font-bold cursor-pointer">
           <option value="team">Học viên Team của tôi</option>
-          <option value="all">Tìm toàn bộ danh sách</option>
+          <option value="all">Toàn bộ danh sách</option>
+        </select>
+
+        <select id="filterSort" onchange="onFilterChange()" class="md:col-span-3 px-3.5 py-2.5 rounded-xl gems-input text-sm font-bold cursor-pointer">
+          <option value="PRIORITY">Sắp xếp: Ưu tiên cần duyệt trước</option>
+          <option value="NEWEST">Sắp xếp: Mới đăng ký nhất</option>
+          <option value="NAME_AZ">Sắp xếp: Tên A → Z</option>
         </select>
       </div>
 
-      <div id="portalStatusBar" class="text-xs font-bold text-[#004099] px-1"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div id="portalStatusBar" class="text-xs md:text-sm font-bold text-[#004099]"></div>
+        <div id="pageSummaryTop" class="text-xs font-bold text-slate-600"></div>
+      </div>
 
-      <!-- Lưới học viên -->
-      <div id="learnerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <!-- Lưới học viên: MỖI TRANG HIỂN THỊ 3 HỒ SƠ -->
+      <div id="learnerGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Thanh phân trang -->
+      <div id="paginationBar" class="hidden glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div id="paginationInfo" class="text-xs md:text-sm font-bold text-[#004099]"></div>
+        <div id="paginationButtons" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
     </section>
 
   </main>
 
   <!-- Input ẩn để Đại Sứ tải ảnh bổ sung đổi áo GEMS cho học viên chưa có ảnh -->
   <input type="file" id="hiddenAvatarUpload" accept="image/*" class="hidden" onchange="handleAmbassadorUploadAvatar(event)" />
+
+  <!-- Modal Xem Chi Tiết Hồ Sơ Để Đối Chiếu & Duyệt -->
+  <div id="detailModal" class="fixed inset-0 z-[175] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full my-auto shadow-2xl border-2 border-sky-200 overflow-hidden">
+      <div class="ocean-header text-white px-6 py-4 relative flex items-center justify-between gap-3">
+        <div>
+          <div id="detailModalBadges" class="flex flex-wrap items-center gap-2 mb-1"></div>
+          <h3 id="detailModalTitle" class="text-lg md:text-2xl font-extrabold uppercase tracking-wide">Chi Tiết Hồ Sơ Học Viên</h3>
+        </div>
+        <button type="button" onclick="closeDetailModal()" aria-label="Đóng"
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/35 text-white font-extrabold flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div id="detailModalBody" class="p-5 md:p-7 max-h-[72vh] overflow-y-auto space-y-5 bg-slate-50/70"></div>
+
+      <div id="detailModalActions" class="px-5 md:px-7 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5"></div>
+    </div>
+  </div>
 
   <!-- Modal Xem & Tải Thư Chúc Mừng Toàn Màn Hình + Pháo Hoa -->
   <div id="certModal" class="fixed inset-0 z-[180] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
@@ -237,14 +311,38 @@
 
   <script>
     const CFG = window.GEMS_K04_CONFIG || {};
+    const PAGE_SIZE = 3; // Mỗi trang hiển thị đúng 3 hồ sơ để đối chiếu rõ ràng, dễ quản lý
+    // Ảnh chân dung Đại Sứ đồng bộ từ Master_Dai_Su (Google Drive)
+    const AMBASSADOR_DRIVE_AVATARS = {"03TSGEMS":"1sXHL5VOlnnE9Krr8YD8AKh764t-oCPMZ","0301DS":"1NPXgt_KAxvrjfEgPOBcdzqWqlRuBBg4x","0302DS":"1XHk9GSyDz34Fd9jJ3MRM1VF1nZJo_Uz-","0304DS":"1uNOhSZNUUCZ9a8a2zG4IKOR8plc2t6kQ","0305DS":"1qymJhRJC4ib9OiGTlFH0v7NFSk7_WUvj","0307DS":"1dHCXdpptEXo50q9n-Sw8xcIKNl4tX3Pu","0308DS":"1XkgeXb_XrBONeGMUD9TTyZSBFnQv_Qvl","0309DS":"1YJRn3J_TEq3cUjtl7Hwy4gKbYJdNg9TE","0310DS":"184jM80aGMdiW_JSrehFBo4PACjjPtKw1","0311DS":"1pKwtrJzgft8OQu8Lo_E6g4vq32nSrteD","0317DS":"1H7QEa9ryOzT2YuKGCH8o47M8N2vIhlhE","0318DS":"1UZvu3aWBvJffZUxm3Qj-B4GwXt4ZodsU","0320DS":"1gUg6zrRdY0h3iNn708vZ1JWUD9-qkHbA","0321DS":"1LuI9O-jH8gDs-a_GWwbWtAeauvG1J77A","0322DS":"1XFXDZpyirPH8rEq-U7iKfTarL9boU_Gl","0323DS":"1KYIN3fG01ElrzgDgpEJPq3hWCEkA6pA2","0324DS":"1DC2mCSGVwfQimv29X0ONtw5vLsIi2M_F","0325DS":"1Q6WIVmp9HERm2AeSKCY51VEWm3hryboR","0326DS":"1SMJ8bjtiLTvXKJsx6FvLvQbFei4sy85t","0327DS":"1GnQdK7IHPckf2kG1xMm2ztrjce9bECY0","0328DS":"1DeR0tH5BOa82enAtrOfOuOeY72aOQx0y","0315DS":"1pMXOuiG1qzcNuYl-kl7O14JPDgqrmXzm","0330DS":"1_m7US6CNbjISMHtZJ941tUVupee0ELa5","0331DS":"14hy-qrWYvUSoVhQ_aTGuRVaYPhjrdM4c","02TSGEMS":"1Q-9XltP-7RsSDxAPachtIjPCu5jPBNNp","0201TS":"1cHDEJQa5XhhYsxKYeqoYNpHeL3LaDOFS","0208DS":"1luc2bUJ5nbxxljoxx6DE5sSS8Y8ogL0G","01TSGEMS":"1me6bdabZvmT9QyPgrTPavAn1hB3yx933","0101DS":"17yHgx6hGh8YqiN8bs_Ev6xp2urcXwexj","0104DS":"1zpOdnCLWereUw6QBkOxf0RtlDbXHQn48","0105DS":"1vGbSeA_L4iM7tiFp8G5Bce24EcDqYF0T","0106DS":"1fllSOXh4s1LkXoTUdVj8BtA_9ksO43gq","0107DS":"1CD7wHZ442TNWEeR3TxpKMDQLg56oT-Vl","0108DS":"1NmEpqU9L2RzHQicib3XE_mn_oHIWHRII","0109DS":"1XTbiywRUVEff0KKvp6DqdDC7mjZrLs0O","0111DS":"1Ad1afi3zvgSIKVhZmciZAJdmyArYYo-D","0114DS":"1D94yWn2Bo9C5PJ49ZmDvfTaYiHqdxcSg","0116DS":"1MmR6BncC9RkX19s8bZRTn3sVFeI1xjRr","0118DS":"1OHg48pXZD3-udS6cEhD5IR9qmTEQmVkE","0120DS":"1MCyCBHuMDG8G6Cg2-NmjeBezA80X3ygj"};
+
     let currentAmb = null;
     let ambToken = '';
     let allLearners = [];
+    let currentPage = 1;
+    let activeStatusFilter = 'ALL';
     let activeCertLearner = null;
     let currentCertPngUrl = '';
     let uploadTargetLearner = null;
     let lookupDebounce = null;
     let fireworksAnimId = null;
+
+    function toDriveDirectImage(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (s.includes('lh3.googleusercontent.com') || s.startsWith('data:image/')) return s;
+      const m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : s;
+    }
+
+    function getAmbassadorAvatarUrl(amb) {
+      if (!amb) return './assets/logo_gems_goc.png';
+      if (amb.avatarUrl) return toDriveDirectImage(amb.avatarUrl);
+      const code = String(amb.code || '').trim().toUpperCase();
+      if (code && AMBASSADOR_DRIVE_AVATARS[code]) {
+        return `https://lh3.googleusercontent.com/d/${AMBASSADOR_DRIVE_AVATARS[code]}`;
+      }
+      return './assets/logo_gems_goc.png';
+    }
 
     function getCloudRunUrl() { return String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim(); }
     function getAppsScriptUrl() { return String(CFG.APPS_SCRIPT_URL || '').trim(); }
@@ -323,11 +421,13 @@
         if (data && data.ok && data.found && data.ambassador) {
           const a = data.ambassador;
           nameEl.value = a.fullName || a.displayName || '';
+          const loginAv = document.getElementById('ambLoginAvatar');
+          if (loginAv) loginAv.src = getAmbassadorAvatarUrl(a);
           document.getElementById('ambCodeBadge').textContent = a.code || 'ĐẠI SỨ GEMS';
           document.getElementById('ambGroupBadge').textContent = a.group || 'Tập đoàn GEMS';
           badgeRow.classList.remove('hidden');
-          msgEl.className = 'text-xs mt-1.5 font-bold text-emerald-700';
-          msgEl.textContent = `Đã nhận diện Quý Đại Sứ: ${a.fullName}. Bấm Đăng Nhập để vào hệ thống.`;
+          msgEl.className = 'text-sm md:text-base mt-2 font-bold text-emerald-700';
+          msgEl.textContent = `Đã nhận diện Quý Đại Sứ: ${a.fullName}.`;
           btn.disabled = false;
         } else {
           msgEl.className = 'text-xs mt-1.5 font-bold text-amber-700';
@@ -391,9 +491,13 @@
     function openPortalUI() {
       document.getElementById('loginSection').classList.add('hidden');
       document.getElementById('portalSection').classList.remove('hidden');
+      const portalAv = document.getElementById('portalAmbAvatar');
+      if (portalAv) portalAv.src = getAmbassadorAvatarUrl(currentAmb);
       document.getElementById('portalAmbCode').textContent = currentAmb.code || 'ĐẠI SỨ';
       document.getElementById('portalAmbGroup').textContent = currentAmb.group || 'Tập đoàn GEMS';
       document.getElementById('portalAmbWelcome').textContent = `Xin chào Quý Đại Sứ ${toVietnameseTitleCase(currentAmb.fullName)}`;
+      currentPage = 1;
+      activeStatusFilter = 'ALL';
       loadLearners();
     }
 
@@ -449,94 +553,362 @@
           document.getElementById('btnOpenMasterSlides').href = data.slidePresentationUrl;
         }
         allLearners = data.learners || [];
+        currentPage = 1;
+        updateKpiCounts();
         renderLearnerGrid();
       } catch (err) {
         bar.textContent = 'Lỗi kết nối khi tải danh sách học viên.';
       }
     }
 
+    function getLearnerFlags(l) {
+      const dh = String(l.datHocBong || '').toUpperCase();
+      const kq3 = String(l.ketQua3Level || '').toUpperCase();
+      const isApproved = dh === 'ĐẠT HỌC BỔNG';
+      const isNeedFix = dh.includes('BỔ SUNG');
+      const isPending = !isApproved && !isNeedFix;
+      const isPass3L = kq3.includes('ĐỦ 3 LEVEL');
+      const hasAvatar = Boolean(l.avatarGemsDataUrl && (l.avatarGemsDataUrl.startsWith('data:image/') || l.avatarGemsDataUrl.startsWith('https://')));
+      return { isApproved, isNeedFix, isPending, isPass3L, hasAvatar };
+    }
+
+    function updateKpiCounts() {
+      let cAll = allLearners.length, cReady3L = 0, cPending = 0, cApproved = 0, cNeedFix = 0, cNoPhoto = 0;
+      allLearners.forEach(l => {
+        const f = getLearnerFlags(l);
+        if (f.isApproved) cApproved++;
+        else if (f.isNeedFix) cNeedFix++;
+        else cPending++;
+        if (!f.isApproved && f.isPass3L) cReady3L++;
+        if (!f.hasAvatar) cNoPhoto++;
+      });
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('kpiAll', cAll);
+      setTxt('kpiReady3L', cReady3L);
+      setTxt('kpiPending', cPending);
+      setTxt('kpiApproved', cApproved);
+      setTxt('kpiNeedFix', cNeedFix);
+      setTxt('kpiNoPhoto', cNoPhoto);
+    }
+
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      currentPage = 1;
+      document.querySelectorAll('#kpiFilterBar .kpi-pill').forEach(btn => {
+        const active = btn.getAttribute('data-status') === status;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-offset-1', active);
+        btn.classList.toggle('ring-[#0057B8]', active);
+        if (status === 'ALL' && btn.getAttribute('data-status') === 'ALL') {
+          btn.classList.add('bg-[#0057B8]', 'text-white');
+        } else if (btn.getAttribute('data-status') === 'ALL') {
+          btn.classList.remove('bg-[#0057B8]', 'text-white');
+          btn.classList.add('bg-white', 'text-[#004099]');
+        }
+      });
+      renderLearnerGrid();
+    }
+
+    function onFilterChange() {
+      currentPage = 1;
+      renderLearnerGrid();
+    }
+
+    function goToPage(pageNum) {
+      currentPage = pageNum;
+      renderLearnerGrid();
+      const topEl = document.getElementById('kpiFilterBar');
+      if (topEl) topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function renderLearnerGrid() {
       const q = removeAccents(document.getElementById('filterSearch').value.trim());
-      const filtered = allLearners.filter(l => {
+      const sortMode = (document.getElementById('filterSort')?.value || 'PRIORITY');
+
+      let filtered = allLearners.filter(l => {
+        const f = getLearnerFlags(l);
+        if (activeStatusFilter === 'READY_3L' && (f.isApproved || !f.isPass3L)) return false;
+        if (activeStatusFilter === 'PENDING' && !f.isPending) return false;
+        if (activeStatusFilter === 'APPROVED' && !f.isApproved) return false;
+        if (activeStatusFilter === 'NEED_FIX' && !f.isNeedFix) return false;
+        if (activeStatusFilter === 'NO_PHOTO' && f.hasAvatar) return false;
         if (!q) return true;
-        return removeAccents(`${l.hoTen} ${l.certificateName} ${l.soDienThoai} ${l.maGems} ${l.teamDaiSu}`).includes(q);
+        const hay = removeAccents([
+          l.hoTen, l.certificateName, l.soDienThoai, l.email, l.maGems,
+          l.teamDaiSu, l.diaChi, l.mayGhiDanh, l.ghiChu, l.ketQua3Level,
+          l.chiTietDiem3Level, l.keToanXacNhan, l.datHocBong
+        ].join(' '));
+        return hay.includes(q);
       });
 
-      document.getElementById('portalStatusBar').textContent = `Hiển thị ${filtered.length} / ${allLearners.length} học viên.`;
-      const grid = document.getElementById('learnerGrid');
+      // Sắp xếp thông minh theo tư duy xét duyệt
+      filtered = filtered.slice().sort((a, b) => {
+        if (sortMode === 'NAME_AZ') {
+          return String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi');
+        }
+        if (sortMode === 'NEWEST') {
+          return (b.rowNumber || 0) - (a.rowNumber || 0);
+        }
+        // PRIORITY: Ưu tiên Đủ 3 Level chờ duyệt -> Chờ duyệt -> Cần bổ sung -> Đã duyệt
+        const rankOf = (x) => {
+          const f = getLearnerFlags(x);
+          if (!f.isApproved && f.isPass3L) return 1;
+          if (f.isPending) return 2;
+          if (f.isNeedFix) return 3;
+          return 4;
+        };
+        const dr = rankOf(a) - rankOf(b);
+        return dr !== 0 ? dr : (b.rowNumber || 0) - (a.rowNumber || 0);
+      });
 
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-sm font-semibold text-slate-500">Không tìm thấy học viên nào phù hợp. Thử chuyển bộ lọc sang "Tìm toàn bộ danh sách".</div>`;
+      const totalFiltered = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      document.getElementById('portalStatusBar').textContent =
+        `Tìm thấy ${totalFiltered} / ${allLearners.length} hồ sơ.`;
+      const topSummary = document.getElementById('pageSummaryTop');
+      if (topSummary) {
+        topSummary.textContent = totalFiltered
+          ? `Trang ${currentPage} / ${totalPages} · Đang xem hồ sơ ${startIdx + 1}–${startIdx + pageItems.length}`
+          : '';
+      }
+
+      const grid = document.getElementById('learnerGrid');
+      const pagBar = document.getElementById('paginationBar');
+
+      if (!pageItems.length) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center text-sm font-semibold text-slate-500">Không tìm thấy hồ sơ nào phù hợp với bộ lọc hiện tại.</div>`;
+        if (pagBar) pagBar.classList.add('hidden');
         return;
       }
 
-      grid.innerHTML = filtered.map((l, idx) => {
+      grid.innerHTML = pageItems.map(l => {
         const realIdx = allLearners.indexOf(l);
-        const isApproved = String(l.datHocBong || '').toUpperCase() === 'ĐẠT HỌC BỔNG';
-        const isNeedFix = String(l.datHocBong || '').toUpperCase().includes('BỔ SUNG');
-        const certName = isApproved ? (l.certificateName || (`Sứ giả ${toVietnameseTitleCase(l.hoTen)}`)) : toVietnameseTitleCase(l.hoTen);
-        const hasAvatar = l.avatarGemsDataUrl && (l.avatarGemsDataUrl.startsWith('data:image/') || l.avatarGemsDataUrl.startsWith('https://'));
-        const avatarHtml = hasAvatar
-          ? `<img src="${escapeHtml(l.avatarGemsDataUrl)}" alt="${escapeHtml(certName)}" class="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shadow-sm shrink-0" />`
+        const f = getLearnerFlags(l);
+        const certName = f.isApproved ? (l.certificateName || (`Sứ giả ${toVietnameseTitleCase(l.hoTen)}`)) : toVietnameseTitleCase(l.hoTen);
+        const avatarSrc = f.hasAvatar ? toDriveDirectImage(l.avatarGemsDataUrl) : '';
+        const avatarHtml = f.hasAvatar
+          ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(certName)}" class="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shadow-sm shrink-0 bg-white" />`
           : `<div class="w-16 h-16 rounded-full bg-sky-100 border-2 border-sky-300 flex items-center justify-center text-xs font-extrabold text-[#0057B8] shrink-0">Chưa ảnh</div>`;
 
-        const statusBadge = isApproved
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">ĐẠT HỌC BỔNG</span>`
-          : (isNeedFix
-            ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">Cần bổ sung</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Chờ Đại Sứ duyệt</span>`);
+        const statusBadge = f.isApproved
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">ĐẠT HỌC BỔNG</span>`
+          : (f.isNeedFix
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">Cần bổ sung</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">Chờ Đại Sứ duyệt</span>`);
+
+        const levelBadgeClass = f.isPass3L
+          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+          : 'bg-sky-50 text-[#004099] border-sky-200';
 
         const approveInfo = l.keToanXacNhan
-          ? `<div class="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate" title="${escapeHtml(l.keToanXacNhan)}">Xác nhận: ${escapeHtml(l.keToanXacNhan)}</div>`
+          ? `<div class="text-xs text-emerald-700 font-semibold truncate" title="${escapeHtml(l.keToanXacNhan)}">Xác nhận: ${escapeHtml(l.keToanXacNhan)}</div>`
           : '';
         const machineInfo = l.mayGhiDanh
-          ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2" title="${escapeHtml(l.mayGhiDanh)}">Máy: ${escapeHtml(l.mayGhiDanh)}</div>`
-          : '';
+          ? `<div class="text-xs text-slate-600 line-clamp-2" title="${escapeHtml(l.mayGhiDanh)}"><strong>Máy ghi danh:</strong> ${escapeHtml(l.mayGhiDanh)}</div>`
+          : `<div class="text-xs text-slate-400 italic">Chưa ghi thông tin máy ghi danh</div>`;
 
         return `
-          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
-            <div class="flex items-start gap-3">
-              ${avatarHtml}
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="px-2 py-0.5 rounded-full bg-sky-100 text-[#004099] text-[10px] font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
-                  ${statusBadge}
+          <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-4 border border-sky-100 hover:shadow-xl transition">
+            <div class="space-y-3">
+              <div class="flex items-start gap-3.5 cursor-pointer" onclick="openDetailModal(${realIdx})">
+                ${avatarHtml}
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#004099] text-[11px] font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
+                    ${statusBadge}
+                  </div>
+                  <div class="font-extrabold text-base text-[#002D72] truncate" title="${escapeHtml(certName)}">${escapeHtml(certName)}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">SĐT: <strong>${escapeHtml(l.soDienThoai || '—')}</strong></div>
+                  <div class="text-xs font-bold text-[#0057B8] truncate" title="${escapeHtml(l.maGems || '')}">${escapeHtml(l.maGems || 'Chưa có mã GEMS')}</div>
                 </div>
-                <div class="font-extrabold text-sm text-[#002D72] truncate" title="${escapeHtml(certName)}">${escapeHtml(certName)}</div>
-                <div class="text-xs text-slate-600 mt-0.5">SĐT: <strong>${escapeHtml(l.soDienThoai || '—')}</strong> · ${escapeHtml(l.maGems || 'Chưa mã')}</div>
-                <div class="text-[11px] text-[#0057B8] truncate">${escapeHtml(l.ketQua3Level || '')}</div>
+              </div>
+
+              <div class="rounded-xl border px-3 py-2 text-xs font-bold ${levelBadgeClass}">
+                ${escapeHtml(l.ketQua3Level || 'CHƯA CÓ KẾT QUẢ THI')}
+              </div>
+
+              <div class="space-y-1">
                 ${approveInfo}
                 ${machineInfo}
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-2 pt-2 border-t border-sky-100">
-              ${!isApproved ? `
-              <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'APPROVE')"
-                class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
-                Duyệt Đạt Học Bổng
+            <div class="space-y-2 pt-3 border-t border-sky-100">
+              <button type="button" onclick="openDetailModal(${realIdx})"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 border-2 border-[#0057B8] text-[#0057B8] text-xs font-extrabold transition cursor-pointer">
+                Xem chi tiết &amp; Đối chiếu hồ sơ
               </button>
-              <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'NEED_FIX')"
-                class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold cursor-pointer">
-                Cần bổ sung
-              </button>` : `
-              <button type="button" onclick="openCertificatePreview(${realIdx})"
-                class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
-                Xem &amp; Tải Thư
-              </button>`}
-              <button type="button" onclick="triggerUploadForLearner(${realIdx})"
-                class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-bold cursor-pointer">
-                ${hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh'}
-              </button>
-              ${hasAvatar ? `
-              <a href="${escapeHtml(l.avatarGemsDataUrl)}" download="AnhGoc_${escapeHtml(l.soDienThoai || 'HV')}.jpg" target="_blank" rel="noopener"
-                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold">
-                Tải ảnh gốc
-              </a>` : ''}
+
+              <div class="flex flex-wrap gap-2">
+                ${!f.isApproved ? `
+                <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'APPROVE')"
+                  class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
+                  Duyệt Đạt Học Bổng
+                </button>
+                <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'NEED_FIX')"
+                  class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold cursor-pointer">
+                  Cần bổ sung
+                </button>` : `
+                <button type="button" onclick="openCertificatePreview(${realIdx})"
+                  class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
+                  Xem &amp; Tải Thư
+                </button>`}
+                <button type="button" onclick="triggerUploadForLearner(${realIdx})"
+                  class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-bold cursor-pointer">
+                  ${f.hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh'}
+                </button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
+
+      renderPaginationBar(currentPage, totalPages, totalFiltered, startIdx, pageItems.length);
+    }
+
+    function renderPaginationBar(page, totalPages, totalItems, startIdx, countOnPage) {
+      const bar = document.getElementById('paginationBar');
+      const info = document.getElementById('paginationInfo');
+      const btns = document.getElementById('paginationButtons');
+      if (!bar || !info || !btns) return;
+
+      bar.classList.remove('hidden');
+      info.textContent = `Hiển thị ${startIdx + 1}–${startIdx + countOnPage} trên tổng ${totalItems} hồ sơ (Trang ${page}/${totalPages})`;
+
+      const makeBtn = (label, targetPage, disabled, active) => {
+        const cls = active
+          ? 'bg-[#0057B8] text-white border-[#0057B8] shadow'
+          : (disabled
+            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+            : 'bg-white hover:bg-sky-50 text-[#004099] border-sky-200 cursor-pointer');
+        return `<button type="button" ${disabled ? 'disabled' : `onclick="goToPage(${targetPage})"`}
+          class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${cls}">${label}</button>`;
+      };
+
+      const html = [];
+      html.push(makeBtn('« Đầu', 1, page <= 1, false));
+      html.push(makeBtn('‹ Trước', page - 1, page <= 1, false));
+
+      const startP = Math.max(1, page - 2);
+      const endP = Math.min(totalPages, page + 2);
+      if (startP > 1) html.push(`<span class="px-1 text-slate-400 text-xs font-bold">…</span>`);
+      for (let p = startP; p <= endP; p++) {
+        html.push(makeBtn(String(p), p, false, p === page));
+      }
+      if (endP < totalPages) html.push(`<span class="px-1 text-slate-400 text-xs font-bold">…</span>`);
+
+      html.push(makeBtn('Sau ›', page + 1, page >= totalPages, false));
+      html.push(makeBtn('Cuối »', totalPages, page >= totalPages, false));
+      btns.innerHTML = html.join('');
+    }
+
+    function openDetailModal(learnerIdx) {
+      const l = allLearners[learnerIdx];
+      if (!l) return;
+      const f = getLearnerFlags(l);
+      const avatarSrc = f.hasAvatar ? toDriveDirectImage(l.avatarGemsDataUrl) : '';
+
+      document.getElementById('detailModalBadges').innerHTML = `
+        <span class="px-3 py-0.5 rounded-full bg-white/20 text-white text-xs font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
+        <span class="px-3 py-0.5 rounded-full ${f.isApproved ? 'bg-emerald-500' : (f.isNeedFix ? 'bg-amber-500' : 'bg-sky-400/40')} text-white text-xs font-extrabold">
+          ${f.isApproved ? 'ĐẠT HỌC BỔNG' : (f.isNeedFix ? 'CẦN BỔ SUNG' : 'CHỜ ĐẠI SỨ DUYỆT')}
+        </span>
+      `;
+      document.getElementById('detailModalTitle').textContent = l.hoTen || 'Chi Tiết Hồ Sơ Học Viên';
+
+      const infoRow = (label, val) => `
+        <div class="flex flex-col sm:flex-row sm:items-start gap-1 py-2 border-b border-slate-100 last:border-b-0">
+          <div class="sm:w-44 shrink-0 text-xs font-bold text-slate-500">${label}</div>
+          <div class="text-sm font-semibold text-[#002D72] break-words flex-1">${val || '<span class="text-slate-400 font-normal">—</span>'}</div>
+        </div>
+      `;
+
+      document.getElementById('detailModalBody').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Ảnh chân dung hồ sơ -->
+          <div class="bg-white rounded-2xl p-5 border border-sky-100 flex flex-col items-center text-center gap-3">
+            ${f.hasAvatar
+              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(l.hoTen)}" class="w-36 h-36 rounded-full object-cover border-4 border-amber-400 shadow-lg bg-white" />`
+              : `<div class="w-36 h-36 rounded-full bg-sky-50 border-4 border-sky-200 flex items-center justify-center text-sm font-extrabold text-[#0057B8]">Chưa có ảnh</div>`}
+            <div>
+              <div class="font-extrabold text-base text-[#002D72]">${escapeHtml(l.hoTen || '')}</div>
+              <div class="text-xs font-bold text-[#0057B8] mt-0.5">${escapeHtml(l.maGems || 'Chưa có mã GEMS')}</div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 w-full pt-1">
+              <button type="button" onclick="triggerUploadForLearner(${learnerIdx})"
+                class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-extrabold cursor-pointer">
+                ${f.hasAvatar ? 'Đổi ảnh hồ sơ' : 'Nộp ảnh hồ sơ'}
+              </button>
+              ${f.hasAvatar ? `
+              <a href="${escapeHtml(avatarSrc)}" download="AnhGoc_${escapeHtml(l.soDienThoai || 'HV')}.jpg" target="_blank" rel="noopener"
+                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                Tải ảnh gốc
+              </a>` : ''}
+            </div>
+          </div>
+
+          <!-- Thông tin cá nhân & Affiliate -->
+          <div class="md:col-span-2 bg-white rounded-2xl p-5 border border-sky-100">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#0057B8] mb-2">1. Thông Tin Cá Nhân &amp; Affiliate</h4>
+            ${infoRow('Họ và tên khai sinh', escapeHtml(l.hoTen))}
+            ${infoRow('Mã số Sứ Giả GEMS', `<span class="text-[#0057B8] font-extrabold">${escapeHtml(l.maGems)}</span>`)}
+            ${infoRow('Ngày tháng năm sinh', escapeHtml(l.ngaySinh))}
+            ${infoRow('Số điện thoại', escapeHtml(l.soDienThoai))}
+            ${infoRow('Email', escapeHtml(l.email))}
+            ${infoRow('Địa chỉ', escapeHtml(l.diaChi))}
+            ${infoRow('Trình độ tốt nghiệp', escapeHtml(l.totNghiep))}
+            ${infoRow('Team Đại Sứ', escapeHtml(l.teamDaiSu))}
+            ${l.timestamp ? infoRow('Thời gian đăng ký', escapeHtml(l.timestamp)) : ''}
+          </div>
+        </div>
+
+        <!-- Khối 2: Đối chiếu điều kiện Học Bổng -->
+        <div class="bg-white rounded-2xl p-5 border border-sky-100">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#0057B8] mb-2">2. Đối Chiếu Điều Kiện Xét Duyệt Học Bổng</h4>
+          ${infoRow('Kết quả thi 3 Level', `<span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${f.isPass3L ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(l.ketQua3Level || 'CHƯA CÓ KẾT QUẢ THI')}</span>`)}
+          ${l.chiTietDiem3Level ? infoRow('Chi tiết điểm / Số CN', escapeHtml(l.chiTietDiem3Level)) : ''}
+          ${infoRow('Máy ghi danh nhận HB', escapeHtml(l.mayGhiDanh))}
+          ${l.namMaySuGia ? infoRow('5 máy đủ ĐK Sứ Giả', escapeHtml(l.namMaySuGia)) : ''}
+          ${infoRow('Xác nhận Kế toán / ĐS', escapeHtml(l.keToanXacNhan))}
+          ${infoRow('Trạng thái Học Bổng', escapeHtml(l.datHocBong || 'Chờ xét duyệt'))}
+          ${infoRow('Cấp Thư Chúc Mừng', escapeHtml(l.capThuChucMung || 'Chưa cấp'))}
+          ${infoRow('Ghi chú quản trị', escapeHtml(l.ghiChu))}
+        </div>
+      `;
+
+      document.getElementById('detailModalActions').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          ${!f.isApproved ? `
+          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${learnerIdx}, 'APPROVE')"
+            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+            ✓ Duyệt Đạt Học Bổng
+          </button>
+          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${learnerIdx}, 'NEED_FIX')"
+            class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+            Yêu cầu bổ sung hồ sơ
+          </button>` : `
+          <button type="button" onclick="closeDetailModal(); openCertificatePreview(${learnerIdx})"
+            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+            Xem &amp; Tải Thư Chúc Mừng
+          </button>`}
+        </div>
+        <button type="button" onclick="closeDetailModal()"
+          class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold cursor-pointer">
+          Đóng
+        </button>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
     }
 
     async function ambassadorApproveLearner(learnerIdx, decision) {

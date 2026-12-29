@@ -1787,9 +1787,17 @@ function formatSuGiaTitle_(raw) {
   return t ? 'Sứ giả ' + t : '';
 }
 
+function toDriveDirectImageUrl_(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (s.indexOf('lh3.googleusercontent.com') !== -1) return s;
+  const m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  return m ? ('https://lh3.googleusercontent.com/d/' + m[1]) : s;
+}
+
 function getMasterAmbassadorsList_() {
   const cache = CacheService.getScriptCache();
-  const cached = cache.get('GEMS_MASTER_AMB_V4');
+  const cached = cache.get('GEMS_MASTER_AMB_V5');
   if (cached) {
     try { return JSON.parse(cached); } catch (e) {}
   }
@@ -1810,6 +1818,7 @@ function getMasterAmbassadorsList_() {
         const phone = normalizePhone_(r[7]);
         const group = String(r[3] || '').trim();
         const role = String(r[17] || '').trim();
+        const avatarUrl = toDriveDirectImageUrl_(r[9]);
         list.push({
           code: code,
           fullName: fullName,
@@ -1818,12 +1827,13 @@ function getMasterAmbassadorsList_() {
           branchPrefix: code.slice(0, 2),
           isLeader: /TSGEMS$/i.test(code) || /tổng đại sứ|phó tổng|chủ tịch/i.test(role),
           phone: phone,
-          role: role
+          role: role,
+          avatarUrl: avatarUrl
         });
       }
     } catch (e) {}
   }
-  try { cache.put('GEMS_MASTER_AMB_V4', JSON.stringify(list), 300); } catch (e) {}
+  try { cache.put('GEMS_MASTER_AMB_V5', JSON.stringify(list), 300); } catch (e) {}
   return list;
 }
 
@@ -1893,14 +1903,22 @@ function handleAmbassadorGetLearners_(payload) {
       const slidePageId = String(r[28] || '').trim();
       learners.push({
         rowNumber: i + 2,
+        timestamp: String(r[0] || '').trim(),
+        daLamThu: String(r[1] || '').trim(),
         recordKey: String(r[19] || '').trim(),
         maGems: maGems,
         hoTen: String(r[3] || '').trim(),
+        ngaySinh: String(r[4] || '').trim(),
+        diaChi: String(r[5] || '').trim(),
         certificateName: String(r[26] || '').trim() || formatSuGiaTitle_(r[3]),
         soDienThoai: normalizePhone_(r[6]),
         email: String(r[7] || '').trim(),
+        totNghiep: String(r[8] || '').trim(),
         teamDaiSu: teamRaw,
+        hoanThanh3Level: String(r[10] || '').trim(),
+        namMaySuGia: String(r[11] || '').trim(),
         ketQua3Level: String(r[23] || 'CHƯA CÓ KẾT QUẢ THI').trim(),
+        chiTietDiem3Level: String(r[24] || '').trim(),
         mayGhiDanh: String(r[12] || '').trim(),
         keToanXacNhan: String(r[13] || '').trim(),
         datHocBong: String(r[14] || '').trim(),
