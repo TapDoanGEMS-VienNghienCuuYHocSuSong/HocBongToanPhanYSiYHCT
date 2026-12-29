@@ -99,6 +99,7 @@ function onOpen() {
     .addItem('Cài đặt giám sát tự động 15 phút (Cloud Run + Gmail)', 'caiDatGiamSatCloudRun15Phut')
     .addSeparator()
     .addItem('Dọn dẹp ảnh Base64 & tối ưu Sheet hết đơ', 'donDepToiUuSheetHetDo')
+    .addItem('Gom & chuyển file lưu trữ về thư mục Y SĨ YHCT', 'gomFileVeThuMucYSiYHCT')
     .addItem('Chuẩn hóa toàn bộ cột Team Đại Sứ (theo Master_Dai_Su)', 'chuanHoaToanBoTeamDaiSu')
     .addItem('Chuẩn hóa mã Đại Sứ (0315DS Lê Ngọc Diễm Châu)', 'chuanHoaMaDaiSuToanHeThong')
     .addItem('Khởi tạo / Kiểm tra cấu trúc bảng', 'khoiTaoCauTrucBang')
@@ -2095,7 +2096,41 @@ function chuanHoaToanBoTeamDaiSu() {
   return { ok: true, updated: updated };
 }
 
-/** Lưu ảnh chân dung lên Google Drive (thư mục Anh_Ho_So_HocBong) thay vì nhét chuỗi Base64 48.000 ký tự gây đơ Sheet. */
+const DEFAULT_ROOT_DRIVE_FOLDER_ID_ = '12bQRUo1ko_iWQ5_TEk45h-P8s61XEY7G'; // Thư mục gốc Y SĨ YHCT
+const DEFAULT_AVATAR_SUBFOLDER_NAME_ = '03_Anh_Ho_So_HocBong';
+
+function getOrCreateYSiYHCTSubfolder_(subName) {
+  const cfg = getConfigMap_();
+  const rootId = String(cfg.DRIVE_ROOT_FOLDER_ID || DEFAULT_ROOT_DRIVE_FOLDER_ID_).trim();
+  const rootFolder = DriveApp.getFolderById(rootId);
+  const it = rootFolder.getFoldersByName(subName);
+  return it.hasNext() ? it.next() : rootFolder.createFolder(subName);
+}
+
+/** Menu 1 chạm: Gom file Master Sheet, Slide mẫu và thư mục ảnh về cùng thư mục gốc Y SĨ YHCT. */
+function gomFileVeThuMucYSiYHCT() {
+  const cfg = getConfigMap_();
+  const rootId = String(cfg.DRIVE_ROOT_FOLDER_ID || DEFAULT_ROOT_DRIVE_FOLDER_ID_).trim();
+  const rootFolder = DriveApp.getFolderById(rootId);
+  const moved = [];
+  const moveIfNeeded = function (fileId, label) {
+    if (!fileId) return;
+    try {
+      const f = DriveApp.getFileById(fileId);
+      f.moveTo(rootFolder);
+      moved.push(label + ' (' + f.getName() + ')');
+    } catch (e) {}
+  };
+  moveIfNeeded(SpreadsheetApp.getActiveSpreadsheet().getId(), 'Master Sheet');
+  moveIfNeeded(cfg.SLIDE_TEMPLATE_ID || '1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs', 'Slide Mẫu Thư Chúc Mừng');
+  const avatarFolder = getOrCreateYSiYHCTSubfolder_(DEFAULT_AVATAR_SUBFOLDER_NAME_);
+  try {
+    SpreadsheetApp.getUi().alert('Đã gom xong về thư mục Y SĨ YHCT!\n• ' + moved.join('\n• ') + '\n• Thư mục ảnh hồ sơ: ' + avatarFolder.getName());
+  } catch (_) {}
+  return { ok: true, moved: moved, avatarFolderId: avatarFolder.getId() };
+}
+
+/** Lưu ảnh chân dung lên Google Drive (trong Y SĨ YHCT / 03_Anh_Ho_So_HocBong) thay vì nhét chuỗi Base64 gây đơ Sheet. */
 function saveAvatarToDriveUrl_(dataUrl, phone, fullName) {
   const s = String(dataUrl || '').trim();
   if (!s) return '';
@@ -2106,9 +2141,7 @@ function saveAvatarToDriveUrl_(dataUrl, phone, fullName) {
     const mime = m[1];
     const ext = mime.indexOf('png') !== -1 ? 'png' : 'jpg';
     const bytes = Utilities.base64Decode(m[2]);
-    const folderName = 'Anh_Ho_So_HocBong';
-    const it = DriveApp.getFoldersByName(folderName);
-    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);
+    const folder = getOrCreateYSiYHCTSubfolder_(DEFAULT_AVATAR_SUBFOLDER_NAME_);
     const safePhone = String(phone || '').replace(/\D/g, '') || 'HV';
     const safeName = normalizeNameNoAccent_(fullName || '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase().slice(0, 32);
     const fname = 'AVT_' + safePhone + (safeName ? '_' + safeName : '') + '_' + Date.now() + '.' + ext;
