@@ -403,21 +403,13 @@
                 <span>Chọn Ảnh Chân Dung</span>
               </label>
               <input type="file" id="f_avatarFile" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)" />
-              <button type="button" id="btnRetryGemsPolo" onclick="triggerGemsPoloConvert()" class="hidden px-4 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow cursor-pointer">
-                Tạo lại ảnh
-              </button>
             </div>
 
             <div id="avatarPreviewWrap" class="hidden flex items-center gap-4">
               <div class="text-center">
-                <div class="text-[11px] font-bold text-slate-500 mb-1">Ảnh gốc</div>
-                <img id="imgOrigPreview" alt="Ảnh gốc" class="w-20 h-20 rounded-full object-cover border-2 border-sky-300 shadow-sm bg-white" />
-              </div>
-              <div class="text-sky-500 font-extrabold text-lg">→</div>
-              <div class="text-center">
-                <div class="text-[11px] font-extrabold text-amber-700 mb-1">Ảnh hồ sơ</div>
+                <div class="text-[11px] font-extrabold text-[#004099] mb-1">Ảnh chân dung đã chọn</div>
                 <div class="relative w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 shadow-md">
-                  <img id="imgGemsPreview" alt="Ảnh hồ sơ" class="w-full h-full rounded-full object-cover bg-white" />
+                  <img id="imgOrigPreview" alt="Ảnh chân dung" class="w-full h-full rounded-full object-cover bg-white" />
                 </div>
               </div>
             </div>
@@ -1988,56 +1980,14 @@ const OFFICIAL_AMBASSADORS = [
     }
 
     async function triggerGemsPoloConvert() {
-      if (!selectedRawAvatarB64 || isGeneratingAvatar) return;
-      const fallbackDataUrl = 'data:image/jpeg;base64,' + selectedRawAvatarB64;
-      const crUrl = String(CFG.CLOUD_RUN_API_URL || '').replace(/\/$/, '').trim();
+      if (!selectedRawAvatarB64) return;
+      // Dùng trực tiếp ảnh chân dung gốc sạch đẹp (không gọi API ảnh tốn phí/hết quota), lưu lên Google Drive khi gửi hồ sơ
+      generatedGemsAvatarDataUrl = 'data:image/jpeg;base64,' + selectedRawAvatarB64;
+      generatedAvatarTempKey = '';
       const st = document.getElementById('avatarStatusMsg');
-      const retryBtn = document.getElementById('btnRetryGemsPolo');
-
-      // Luôn giữ sẵn ảnh chân dung gốc sạch đẹp để học viên không bao giờ bị gián đoạn nộp hồ sơ
-      generatedGemsAvatarDataUrl = fallbackDataUrl;
-      document.getElementById('imgGemsPreview').src = fallbackDataUrl;
-
-      if (!crUrl) {
+      if (st) {
         st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
-        st.textContent = 'Đã tải ảnh chân dung hồ sơ thành công.';
-        return;
-      }
-
-      isGeneratingAvatar = true;
-      st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-sky-100 text-[#004099]';
-      st.textContent = 'Đang xử lý ảnh chân dung hồ sơ...';
-      retryBtn.classList.add('hidden');
-
-      try {
-        const fullName = document.getElementById('f_hoTen').value.trim();
-        const res = await fetch(`${crUrl}/api/generate-gems-avatar`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ imageBase64: selectedRawAvatarB64, mimeType: 'image/jpeg', fullName })
-        });
-        const data = await res.json();
-        if (data && data.ok && data.avatarDataUrl) {
-          generatedGemsAvatarDataUrl = data.avatarDataUrl;
-          generatedAvatarTempKey = data.tempKey || '';
-          document.getElementById('imgGemsPreview').src = data.hdDataUrl || data.avatarDataUrl;
-          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
-          st.textContent = 'Ảnh chân dung hồ sơ đã sẵn sàng.';
-          retryBtn.classList.remove('hidden');
-        } else {
-          // Không hiển thị chuỗi lỗi kỹ thuật / quota API — dùng ảnh chân dung gốc chuẩn của học viên
-          generatedGemsAvatarDataUrl = fallbackDataUrl;
-          document.getElementById('imgGemsPreview').src = fallbackDataUrl;
-          st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
-          st.textContent = 'Đã lưu ảnh chân dung hồ sơ của bạn thành công.';
-        }
-      } catch (err) {
-        generatedGemsAvatarDataUrl = fallbackDataUrl;
-        document.getElementById('imgGemsPreview').src = fallbackDataUrl;
-        st.className = 'mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
-        st.textContent = 'Đã lưu ảnh chân dung hồ sơ của bạn thành công.';
-      } finally {
-        isGeneratingAvatar = false;
+        st.textContent = 'Đã tải ảnh chân dung gốc thành công. Ảnh này sẽ được lưu hồ sơ và dùng in Thư Chúc Mừng sau khi Đại Sứ duyệt.';
       }
     }
 

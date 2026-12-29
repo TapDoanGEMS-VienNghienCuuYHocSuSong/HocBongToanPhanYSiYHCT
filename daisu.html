@@ -528,6 +528,11 @@
                 class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-bold cursor-pointer">
                 ${hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh'}
               </button>
+              ${hasAvatar ? `
+              <a href="${escapeHtml(l.avatarGemsDataUrl)}" download="AnhGoc_${escapeHtml(l.soDienThoai || 'HV')}.jpg" target="_blank" rel="noopener"
+                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold">
+                Tải ảnh gốc
+              </a>` : ''}
             </div>
           </div>
         `;
@@ -723,56 +728,40 @@
     function triggerUploadForLearner(learnerIdx) {
       uploadTargetLearner = allLearners[learnerIdx];
       if (!uploadTargetLearner) return;
-      if (!getCloudRunUrl()) {
-        showInfo('Chưa kết nối Cloud Run AI', 'Tính năng đổi ảnh mặc áo GEMS bằng Gemini yêu cầu cấu hình CLOUD_RUN_API_URL trong config.js.');
-        return;
-      }
       document.getElementById('hiddenAvatarUpload').value = '';
       document.getElementById('hiddenAvatarUpload').click();
     }
 
     async function handleAmbassadorUploadAvatar(e) {
       const file = e.target.files && e.target.files[0];
-      if (!file || !uploadTargetLearner) return;
-      const crUrl = getCloudRunUrl();
+      if (!file || !uploadTargetLearner || !currentAmb) return;
+      const apiUrl = getAppsScriptUrl();
       const bar = document.getElementById('portalStatusBar');
-      bar.textContent = `Đang dùng Gemini AI đổi áo polo GEMS cho ${uploadTargetLearner.hoTen} (khoảng 5–10 giây)...`;
+      bar.textContent = `Đang lưu ảnh chân dung mới cho ${uploadTargetLearner.hoTen}...`;
 
       try {
         const b64 = await resizeFileToJpegBase64(file, 900);
-        const genRes = await fetch(`${crUrl}/api/generate-gems-avatar`, {
+        const dataUrl = 'data:image/jpeg;base64,' + b64;
+        const res = await fetch(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ imageBase64: b64, mimeType: 'image/jpeg', fullName: uploadTargetLearner.hoTen })
-        });
-        const genData = await genRes.json();
-        if (!genData.ok) {
-          showInfo('Chưa đổi được áo GEMS', genData.message || 'Vui lòng chọn ảnh rõ mặt hơn.');
-          return;
-        }
-        uploadTargetLearner.avatarGemsDataUrl = genData.avatarDataUrl;
-
-        // Tự động lưu luôn lên Google Slides + Google Sheet Master
-        const slideRes = await fetch(`${crUrl}/api/create-certificate-slide`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
+            action: 'ambassadorUpdateAvatar',
+            phone: currentAmb.phone,
             recordKey: uploadTargetLearner.recordKey,
-            phone: uploadTargetLearner.soDienThoai,
-            fullName: uploadTargetLearner.hoTen,
-            avatarDataUrl: genData.avatarDataUrl,
-            tempKey: genData.tempKey
+            avatarDataUrl: dataUrl
           })
         });
-        const slideData = await slideRes.json();
-        if (slideData.ok) {
-          uploadTargetLearner.slidePageId = slideData.slidePageId;
-          uploadTargetLearner.slideUrl = slideData.slideUrl;
+        const data = await res.json();
+        if (!data || !data.ok) {
+          showInfo('Không thể lưu ảnh', (data && data.message) || 'Vui lòng thử lại.');
+          return;
         }
+        uploadTargetLearner.avatarGemsDataUrl = data.avatarUrl || dataUrl;
         renderLearnerGrid();
-        openCertificatePreview(allLearners.indexOf(uploadTargetLearner));
+        showInfo('Đã cập nhật ảnh', `Đã lưu ảnh chân dung mới cho ${uploadTargetLearner.hoTen} lên Google Drive thành công!`);
       } catch (err) {
-        showInfo('Lỗi xử lý ảnh AI', 'Không thể kết nối Cloud Run để đổi áo GEMS.');
+        showInfo('Lỗi lưu ảnh', 'Không thể kết nối máy chủ. Vui lòng thử lại sau vài giây.');
       } finally {
         bar.textContent = `Hiển thị ${allLearners.length} học viên.`;
       }

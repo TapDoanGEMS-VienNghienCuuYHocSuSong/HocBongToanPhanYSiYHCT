@@ -982,6 +982,7 @@ function doPost(e) {
     if (action === 'ambassadorLogin') return jsonResponse_(handleAmbassadorLogin_(payload.phone, payload.fullName));
     if (action === 'ambassadorGetLearners') return jsonResponse_(handleAmbassadorGetLearners_(payload));
     if (action === 'ambassadorApproveRow') return jsonResponse_(handleAmbassadorApproveRow_(payload));
+    if (action === 'ambassadorUpdateAvatar') return jsonResponse_(handleAmbassadorUpdateAvatar_(payload));
     if (action === 'adminLogin') {
       const ok = verifyAdminPin_(payload.pin);
       return jsonResponse_({ ok: ok, message: ok ? 'Đăng nhập quản trị thành công.' : 'Mã PIN quản trị chưa chính xác.' });
@@ -1988,6 +1989,54 @@ function handleAmbassadorApproveRow_(payload) {
   }
 }
 
+/** Đại Sứ cập nhật ảnh chân dung (ảnh gốc hoặc ảnh đã ghép áo thủ công) lưu thẳng lên Google Drive. */
+function handleAmbassadorUpdateAvatar_(payload) {
+  const login = handleLookupAmbassadorByPhone_(payload.phone);
+  if (!login.found || !login.ambassador) return { ok: false, message: 'Phiên Đại Sứ không hợp lệ.' };
+  const amb = login.ambassador;
+  const keyClean = String(payload.recordKey || '').trim();
+  const dataUrl = String(payload.avatarDataUrl || '').trim();
+  if (!keyClean || !dataUrl) return { ok: false, message: 'Thiếu mã hồ sơ hoặc dữ liệu ảnh.' };
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, message: 'Hệ thống đang bận, vui lòng thử lại.' };
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const shards = getAllMasterShardSheets_(ss);
+    let targetSheet = null, targetRowNum = -1;
+    for (let s = 0; s < shards.length; s++) {
+      const sh = shards[s];
+      if (sh.getLastRow() < 2) continue;
+      const hit = sh.getRange(2, 20, sh.getLastRow() - 1, 1).createTextFinder(keyClean).matchEntireCell(true).findNext();
+      if (hit) { targetSheet = sh; targetRowNum = hit.getRow(); break; }
+    }
+    if (!targetSheet) return { ok: false, message: 'Không tìm thấy hồ sơ học viên.' };
+
+    const row = targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).getValues()[0];
+    while (row.length < MASTER_HEADERS.length) row.push('');
+    const teamRaw = String(row[9] || '').trim();
+    const teamNorm = normalizeNameNoAccent_(teamRaw);
+    const maGems = String(row[2] || '').trim().toUpperCase();
+    const ambNameNorm = normalizeNameNoAccent_(amb.fullName);
+    const ambCodeLow = String(amb.code || '').toLowerCase();
+    const matchCode = ambCodeLow && (teamRaw.toLowerCase().indexOf(ambCodeLow) !== -1 || maGems.toLowerCase().indexOf(ambCodeLow.slice(0, 4)) === 0);
+    const matchName = ambNameNorm && teamNorm.indexOf(ambNameNorm) !== -1;
+    const matchBranch = amb.isLeader && amb.branchPrefix && (teamRaw.indexOf(amb.branchPrefix + 'TSGEMS') !== -1 || maGems.indexOf(amb.branchPrefix) === 0);
+    if (!matchCode && !matchName && !matchBranch) {
+      return { ok: false, message: 'Bạn chỉ có quyền cập nhật ảnh cho học viên thuộc nhóm/nhánh của mình.' };
+    }
+
+    const driveUrl = saveAvatarToDriveUrl_(dataUrl, normalizePhone_(row[6]), row[3]);
+    if (!driveUrl) return { ok: false, message: 'Không lưu được ảnh lên Google Drive.' };
+    row[27] = driveUrl;
+    row[22] = formatNow_();
+    targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
+    return { ok: true, avatarUrl: driveUrl, message: 'Đã lưu ảnh chân dung lên Google Drive!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ==================== CHUẨN HÓA TEAM ĐẠI SỨ & CHỐNG ĐƠ SHEET ==================== */
 /** Chuẩn hóa mọi biến thể tên/mã Đại Sứ về 1 định dạng duy nhất: "<MÃ> - <HỌ TÊN IN HOA> (<MÃ_NHÁNH>TSGEMS)". */
 function standardizeTeamDaiSu_(rawTeam) {
@@ -2061,7 +2110,9 @@ function saveAvatarToDriveUrl_(dataUrl, phone, fullName) {
     const it = DriveApp.getFoldersByName(folderName);
     const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);
     const safePhone = String(phone || '').replace(/\D/g, '') || 'HV';
-    const blob = Utilities.newBlob(bytes, mime, 'AVT_' + safePhone + '_' + Date.now() + '.' + ext);
+    const safeName = normalizeNameNoAccent_(fullName || '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase().slice(0, 32);
+    const fname = 'AVT_' + safePhone + (safeName ? '_' + safeName : '') + '_' + Date.now() + '.' + ext;
+    const blob = Utilities.newBlob(bytes, mime, fname);
     const file = folder.createFile(blob);
     try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (_) {}
     return 'https://lh3.googleusercontent.com/d/' + file.getId();
