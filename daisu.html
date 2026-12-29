@@ -27,13 +27,55 @@
       border: 1.5px solid #CBD5E1;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
-    .btn-ocean-3d {
-      background: linear-gradient(180deg, #0077E6 0%, #0057B8 60%, #003B8E 100%);
-      box-shadow: 0 3px 0 #00235A, 0 6px 14px rgba(0, 87, 184, 0.25);
-      transition: transform 0.14s ease, filter 0.14s ease;
+    .btn-ocean-3d,
+    .btn-gems-green,
+    .btn-gems-amber,
+    .btn-gems-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 9999px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
     }
-    .btn-ocean-3d:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-ocean-3d:active { transform: translateY(2px); }
+    .btn-ocean-3d {
+      background: linear-gradient(180deg, #1EB2FF 0%, #0066CC 58%, #003B8E 100%);
+      color: #FFFFFF;
+      border: 1px solid #004DA8;
+      box-shadow: 0 3px 0 #00235A, 0 6px 14px rgba(0, 102, 204, 0.25);
+    }
+    .btn-gems-green {
+      background: linear-gradient(180deg, #34D399 0%, #059669 58%, #047857 100%);
+      color: #FFFFFF;
+      border: 1px solid #047857;
+      box-shadow: 0 3px 0 #064E3B, 0 6px 14px rgba(5, 150, 105, 0.25);
+    }
+    .btn-gems-amber {
+      background: linear-gradient(180deg, #FBBF24 0%, #D97706 58%, #B45309 100%);
+      color: #FFFFFF;
+      border: 1px solid #B45309;
+      box-shadow: 0 3px 0 #78350F, 0 6px 14px rgba(217, 119, 6, 0.24);
+    }
+    .btn-gems-outline {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+      color: #004099;
+      border: 1.5px solid #93C5FD;
+      box-shadow: 0 3px 0 #CBD5E1, 0 4px 10px rgba(15, 23, 42, 0.06);
+    }
+    .btn-ocean-3d:hover,
+    .btn-gems-green:hover,
+    .btn-gems-amber:hover,
+    .btn-gems-outline:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-ocean-3d:active,
+    .btn-gems-green:active,
+    .btn-gems-amber:active,
+    .btn-gems-outline:active { transform: translateY(2px); }
+    .btn-ocean-3d:disabled,
+    .btn-gems-green:disabled,
+    .btn-gems-amber:disabled,
+    .btn-gems-outline:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .gems-input {
       color: #0F172A;
       background: #FFFFFF;
@@ -210,32 +252,32 @@
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <button type="button" onclick="openRegisterLearnerModal()"
-            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow-md cursor-pointer">
+            class="btn-gems-green px-5 py-2.5 text-xs md:text-sm">
             + Đăng Ký Học Viên Mới
           </button>
           <a id="btnOpenMasterSlides" href="https://docs.google.com/presentation/d/1RbaPUelm5s98f1WQq7E22OwkqWQuU9rfD_KrbZbpyPs/edit" target="_blank" rel="noopener"
-            class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow">
+            class="btn-gems-amber px-4 py-2.5 text-xs md:text-sm">
             Mở Kho Google Slides
           </a>
-          <button type="button" onclick="loadLearners()" class="px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow cursor-pointer">
+          <button type="button" onclick="loadLearners()" class="btn-ocean-3d px-4 py-2.5 text-xs md:text-sm">
             Làm mới danh sách
           </button>
-          <button type="button" onclick="logoutAmbassador()" class="px-4 py-2.5 rounded-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+          <button type="button" onclick="logoutAmbassador()" class="btn-gems-outline px-4 py-2.5 text-xs md:text-sm">
             Đăng xuất
           </button>
         </div>
       </div>
 
       <!-- Thanh liên hệ hỗ trợ đối chiếu đơn hàng / tri ân -->
-      <div class="rounded-2xl bg-gradient-to-r from-sky-50 via-white to-amber-50 border-2 border-sky-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div class="text-sm md:text-base font-bold text-[#00347A]">
+      <div class="rounded-2xl bg-white border-2 border-sky-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="text-sm md:text-base font-bold text-slate-900">
           Cần đối chiếu đơn hàng, tình trạng lắp máy hoặc tri ân: <span class="text-[#0057B8] font-extrabold">0988 028 817 – Trợ lý của Ruby (Ms Ánh)</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <a href="tel:0988028817" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-extrabold shadow">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="tel:0988028817" class="btn-gems-green px-4 py-2 text-xs md:text-sm">
             📞 Gọi 0988 028 817
           </a>
-          <a href="https://zalo.me/0988028817" target="_blank" rel="noopener" class="px-4 py-1.5 rounded-full bg-[#0068FF] hover:bg-[#0052CC] text-white text-xs md:text-sm font-extrabold shadow">
+          <a href="https://zalo.me/0988028817" target="_blank" rel="noopener" class="btn-ocean-3d px-4 py-2 text-xs md:text-sm">
             Nhắn Zalo Ms Ánh
           </a>
         </div>
@@ -300,13 +342,13 @@
           <div id="portalStatusBar" class="text-sm font-extrabold text-[#003B8E]"></div>
           <div id="pageSummaryTop" class="text-xs md:text-sm font-bold text-slate-600"></div>
         </div>
-        <div class="inline-flex rounded-xl bg-white border border-slate-300 p-1 shadow-sm">
+        <div class="flex items-center gap-2">
           <button type="button" id="btnViewTable" onclick="setViewMode('table')"
-            class="px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer bg-[#0057B8] text-white">
+            class="btn-ocean-3d px-4 py-2 text-xs md:text-sm">
             📋 Dạng Bảng (Đủ cột Sheet)
           </button>
           <button type="button" id="btnViewCard" onclick="setViewMode('card')"
-            class="px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer text-slate-700 hover:bg-slate-100">
+            class="btn-gems-outline px-4 py-2 text-xs md:text-sm">
             🗂 Dạng Thẻ (3 hồ sơ/trang)
           </button>
         </div>
@@ -902,11 +944,11 @@
       const bC = document.getElementById('btnViewCard');
       if (bT && bC) {
         if (viewMode === 'table') {
-          bT.className = 'px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer bg-[#0057B8] text-white';
-          bC.className = 'px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer text-slate-700 hover:bg-slate-100';
+          bT.className = 'btn-ocean-3d px-4 py-2 text-xs md:text-sm';
+          bC.className = 'btn-gems-outline px-4 py-2 text-xs md:text-sm';
         } else {
-          bC.className = 'px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer bg-[#0057B8] text-white';
-          bT.className = 'px-4 py-1.5 rounded-lg text-xs md:text-sm font-extrabold transition cursor-pointer text-slate-700 hover:bg-slate-100';
+          bC.className = 'btn-ocean-3d px-4 py-2 text-xs md:text-sm';
+          bT.className = 'btn-gems-outline px-4 py-2 text-xs md:text-sm';
         }
       }
       renderLearnerGrid();
@@ -915,8 +957,7 @@
     function markRowDirty(realIdx) {
       const btn = document.getElementById(`btnSaveRow_${realIdx}`);
       if (btn) {
-        btn.classList.remove('bg-slate-100', 'text-slate-600', 'border-slate-300');
-        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'text-white', 'border-emerald-600', 'shadow-md');
+        btn.className = 'btn-gems-green w-full px-3.5 py-2 text-xs';
         btn.textContent = '💾 Lưu thay đổi';
       }
     }
@@ -1115,8 +1156,8 @@
                   <div class="font-bold text-slate-800">5 Máy Sứ Giả: <span class="${m5.length >= 5 ? 'text-emerald-700' : 'text-amber-700'} font-extrabold">${m5.length} máy</span></div>
                   <div class="text-slate-600 line-clamp-2" title="${escapeHtml(l.mayGhiDanh || '')}"><strong>Ghi danh:</strong> ${escapeHtml(l.mayGhiDanh || 'Chưa có')}</div>
                   <button type="button" onclick="openDetailModal(${realIdx}, 'machines5')"
-                    class="mt-1 px-3 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-[#004099] text-xs font-extrabold cursor-pointer">
-                    🔍 Xem &amp; Đối chiếu từng máy
+                    class="btn-gems-outline mt-1 px-3.5 py-1.5 text-xs">
+                    🔍 Xem &amp; Đối chiếu máy
                   </button>
                 </div>
               </td>
@@ -1142,18 +1183,18 @@
                 </div>
               </td>
               <td>
-                <div class="flex flex-col gap-1.5">
+                <div class="flex flex-col gap-2">
                   <button type="button" id="btnSaveRow_${realIdx}" onclick="saveInlineTableRow(${realIdx})"
-                    class="w-full px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-600 hover:text-white border border-slate-300 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+                    class="btn-gems-outline w-full px-3.5 py-1.5 text-xs">
                     💾 Lưu
                   </button>
                   <button type="button" onclick="openDetailModal(${realIdx}, 'personal')"
-                    class="w-full px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 border border-[#0057B8] text-[#0057B8] text-xs font-extrabold cursor-pointer">
+                    class="btn-ocean-3d w-full px-3.5 py-1.5 text-xs">
                     Chi tiết
                   </button>
                   ${f.isApproved ? `
                   <button type="button" onclick="openCertificatePreview(${realIdx})"
-                    class="w-full px-3 py-1.5 rounded-lg bg-[#0057B8] hover:bg-[#003B8E] text-white text-xs font-extrabold cursor-pointer">
+                    class="btn-gems-amber w-full px-3.5 py-1.5 text-xs">
                     Xem Thư
                   </button>` : ''}
                 </div>
@@ -1221,28 +1262,28 @@
               </div>
             </div>
 
-            <div class="space-y-2 pt-3 border-t border-sky-100">
+            <div class="space-y-2.5 pt-3 border-t border-slate-200">
               <button type="button" onclick="openDetailModal(${realIdx})"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 border-2 border-[#0057B8] text-[#0057B8] text-xs font-extrabold transition cursor-pointer">
+                class="btn-ocean-3d w-full px-4 py-2.5 text-xs">
                 Xem chi tiết &amp; Đối chiếu hồ sơ
               </button>
 
               <div class="flex flex-wrap gap-2">
                 ${!f.isApproved ? `
                 <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'APPROVE')"
-                  class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
+                  class="btn-gems-green flex-1 px-3.5 py-2 text-xs">
                   Duyệt Đạt Học Bổng
                 </button>
                 <button type="button" onclick="ambassadorApproveLearner(${realIdx}, 'NEED_FIX')"
-                  class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold cursor-pointer">
+                  class="btn-gems-amber px-3.5 py-2 text-xs">
                   Cần bổ sung
                 </button>` : `
                 <button type="button" onclick="openCertificatePreview(${realIdx})"
-                  class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs font-extrabold shadow cursor-pointer">
+                  class="btn-gems-amber flex-1 px-3.5 py-2 text-xs">
                   Xem &amp; Tải Thư
                 </button>`}
                 <button type="button" onclick="triggerUploadForLearner(${realIdx})"
-                  class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-bold cursor-pointer">
+                  class="btn-gems-outline px-3.5 py-2 text-xs">
                   ${f.hasAvatar ? 'Đổi ảnh' : 'Nộp ảnh'}
                 </button>
               </div>
@@ -1265,12 +1306,10 @@
 
       const makeBtn = (label, targetPage, disabled, active) => {
         const cls = active
-          ? 'bg-[#0057B8] text-white border-[#0057B8] shadow'
-          : (disabled
-            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-            : 'bg-white hover:bg-sky-50 text-[#004099] border-sky-200 cursor-pointer');
+          ? 'btn-ocean-3d px-3.5 py-1.5 text-xs'
+          : 'btn-gems-outline px-3.5 py-1.5 text-xs';
         return `<button type="button" ${disabled ? 'disabled' : `onclick="goToPage(${targetPage})"`}
-          class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${cls}">${label}</button>`;
+          class="${cls}">${label}</button>`;
       };
 
       const html = [];
@@ -1388,7 +1427,7 @@
       document.getElementById('detailModalTabs').innerHTML = tabs.map(t => {
         const active = activeDetailTab === t.key;
         return `<button type="button" onclick="switchDetailTab('${t.key}')"
-          class="px-5 py-2.5 rounded-2xl text-sm md:text-lg font-extrabold border-2 transition cursor-pointer ${active ? 'bg-[#0057B8] text-white border-[#0057B8] shadow' : 'bg-white text-[#004099] border-sky-200 hover:bg-sky-100'}">${t.label}</button>`;
+          class="${active ? 'btn-ocean-3d' : 'btn-gems-outline'} px-5 py-2.5 text-sm md:text-base">${t.label}</button>`;
       }).join('');
 
       const bigRow = (label, val) => `
@@ -1602,20 +1641,20 @@
         <div class="flex flex-wrap items-center gap-3">
           ${!f.isApproved ? `
           <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${activeDetailIdx}, 'APPROVE')"
-            class="px-7 py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-base md:text-xl font-extrabold shadow-lg cursor-pointer">
+            class="btn-gems-green px-7 py-3 text-base md:text-lg">
             ✓ Duyệt Đạt Học Bổng
           </button>
           <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${activeDetailIdx}, 'NEED_FIX')"
-            class="px-6 py-3.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-base md:text-xl font-extrabold shadow cursor-pointer">
+            class="btn-gems-amber px-6 py-3 text-base md:text-lg">
             Yêu cầu bổ sung hồ sơ
           </button>` : `
           <button type="button" onclick="closeDetailModal(); openCertificatePreview(${activeDetailIdx})"
-            class="px-7 py-3.5 rounded-full bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-base md:text-xl font-extrabold shadow-lg cursor-pointer">
+            class="btn-ocean-3d px-7 py-3 text-base md:text-lg">
             Xem &amp; Tải Thư Chúc Mừng
           </button>`}
         </div>
         <button type="button" onclick="closeDetailModal()"
-          class="px-7 py-3.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-base md:text-xl font-extrabold cursor-pointer">
+          class="btn-gems-outline px-7 py-3 text-base md:text-lg">
           Đóng
         </button>
       `;
