@@ -2100,17 +2100,33 @@ function handleAmbassadorUpdateMachines_(payload) {
       return { ok: false, message: 'Bạn chỉ có quyền cập nhật hồ sơ thuộc nhóm/nhánh của mình.' };
     }
 
+    const wasApprovedBefore = String(row[14] || '').trim().toUpperCase() === 'ĐẠT HỌC BỔNG';
     if (payload.namMaySuGia !== undefined) row[11] = String(payload.namMaySuGia || '').trim();
     if (payload.mayGhiDanh !== undefined) row[12] = String(payload.mayGhiDanh || '').trim();
     if (payload.keToanXacNhan !== undefined) row[13] = String(payload.keToanXacNhan || '').trim();
+    if (payload.datHocBong !== undefined) row[14] = String(payload.datHocBong || '').trim();
     if (payload.tuanCheckTriAn !== undefined) row[16] = String(payload.tuanCheckTriAn || '').trim();
     if (payload.donHang !== undefined) row[17] = String(payload.donHang || '').trim();
     if (payload.ghiChu !== undefined) row[18] = String(payload.ghiChu || '').trim();
+
+    let extraMsg = '';
+    const isApprovedNow = String(row[14] || '').trim().toUpperCase() === 'ĐẠT HỌC BỔNG';
+    if (isApprovedNow && !wasApprovedBefore) {
+      const suGiaName = formatSuGiaTitle_(row[3]);
+      if (suGiaName) row[26] = suGiaName;
+      const autoRes = triggerCongratulationLetterAndEmail_(row, keyClean);
+      if (autoRes && autoRes.slideUrl) row[28] = autoRes.slideUrl;
+      if (autoRes && autoRes.emailSent) {
+        row[15] = 'ĐÃ CẤP THƯ';
+        extraMsg = ' Đã tự động tạo Thư chúc mừng (' + suGiaName + ') và gửi email!';
+      }
+      row[21] = 'Đã duyệt bởi Đại Sứ';
+    }
     row[22] = formatNow_();
 
     targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
-    ghiNhatKy_('DAI_SU', 'CAP_NHAT_MAY', 0, 1, 'THÀNH CÔNG', amb.code + ' cập nhật máy cho ' + row[3]);
-    return { ok: true, message: 'Đã lưu cập nhật danh sách máy lắp đặt vào Google Sheet!' };
+    ghiNhatKy_('DAI_SU', 'CAP_NHAT_MAY', 0, 1, 'THÀNH CÔNG', amb.code + ' cập nhật hồ sơ ' + row[3]);
+    return { ok: true, message: 'Đã lưu cập nhật hồ sơ vào Google Sheet!' + extraMsg };
   } finally {
     lock.releaseLock();
   }
