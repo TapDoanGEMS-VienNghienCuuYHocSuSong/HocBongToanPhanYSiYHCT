@@ -986,6 +986,8 @@ function doPost(e) {
     if (action === 'ambassadorGetLearners') return jsonResponse_(handleAmbassadorGetLearners_(payload));
     if (action === 'ambassadorApproveRow') return jsonResponse_(handleAmbassadorApproveRow_(payload));
     if (action === 'ambassadorUpdateAvatar') return jsonResponse_(handleAmbassadorUpdateAvatar_(payload));
+    if (action === 'ambassadorUpdateMachines') return jsonResponse_(handleAmbassadorUpdateMachines_(payload));
+    if (action === 'ambassadorAutoVerify') return jsonResponse_(handleAmbassadorAutoVerify_(payload));
     if (action === 'adminLogin') {
       const ok = verifyAdminPin_(payload.pin);
       return jsonResponse_({ ok: ok, message: ok ? 'Đăng nhập quản trị thành công.' : 'Mã PIN quản trị chưa chính xác.' });
@@ -1924,6 +1926,8 @@ function handleAmbassadorGetLearners_(payload) {
         keToanXacNhan: String(r[13] || '').trim(),
         datHocBong: String(r[14] || '').trim(),
         capThuChucMung: String(r[15] || '').trim(),
+        tuanCheckTriAn: String(r[16] || '').trim(),
+        donHang: String(r[17] || '').trim(),
         ghiChu: String(r[18] || '').trim(),
         khoaHoc: rowCohort,
         avatarGemsDataUrl: String(r[27] || '').trim(),
@@ -2056,6 +2060,145 @@ function handleAmbassadorUpdateAvatar_(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Đại Sứ cập nhật thông tin 5 máy Sứ Giả, Máy ghi danh, Trạng thái xác nhận máy, Đơn hàng & Ghi chú. */
+function handleAmbassadorUpdateMachines_(payload) {
+  const login = handleLookupAmbassadorByPhone_(payload.phone);
+  if (!login.found || !login.ambassador) return { ok: false, message: 'Phiên Đại Sứ không hợp lệ.' };
+  const amb = login.ambassador;
+  const keyClean = String(payload.recordKey || '').trim();
+  if (!keyClean) return { ok: false, message: 'Thiếu mã hồ sơ cần cập nhật.' };
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, message: 'Hệ thống đang bận, vui lòng thử lại sau 3 giây.' };
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const shards = getAllMasterShardSheets_(ss);
+    let targetSheet = null, targetRowNum = -1;
+    for (let s = 0; s < shards.length; s++) {
+      const sh = shards[s];
+      if (sh.getLastRow() < 2) continue;
+      const hit = sh.getRange(2, 20, sh.getLastRow() - 1, 1).createTextFinder(keyClean).matchEntireCell(true).findNext();
+      if (hit) { targetSheet = sh; targetRowNum = hit.getRow(); break; }
+    }
+    if (!targetSheet) return { ok: false, message: 'Không tìm thấy hồ sơ học viên.' };
+
+    const row = targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).getValues()[0];
+    while (row.length < MASTER_HEADERS.length) row.push('');
+
+    const teamRaw = String(row[9] || '').trim();
+    const teamNorm = normalizeNameNoAccent_(teamRaw);
+    const maGems = String(row[2] || '').trim().toUpperCase();
+    const ambNameNorm = normalizeNameNoAccent_(amb.fullName);
+    const ambCodeLow = String(amb.code || '').toLowerCase();
+    const matchCode = ambCodeLow && (teamRaw.toLowerCase().indexOf(ambCodeLow) !== -1 || maGems.toLowerCase().indexOf(ambCodeLow.slice(0, 4)) === 0);
+    const matchName = ambNameNorm && teamNorm.indexOf(ambNameNorm) !== -1;
+    const matchBranch = amb.isLeader && amb.branchPrefix && (teamRaw.indexOf(amb.branchPrefix + 'TSGEMS') !== -1 || maGems.indexOf(amb.branchPrefix) === 0);
+    if (!matchCode && !matchName && !matchBranch) {
+      return { ok: false, message: 'Bạn chỉ có quyền cập nhật hồ sơ thuộc nhóm/nhánh của mình.' };
+    }
+
+    if (payload.namMaySuGia !== undefined) row[11] = String(payload.namMaySuGia || '').trim();
+    if (payload.mayGhiDanh !== undefined) row[12] = String(payload.mayGhiDanh || '').trim();
+    if (payload.keToanXacNhan !== undefined) row[13] = String(payload.keToanXacNhan || '').trim();
+    if (payload.donHang !== undefined) row[17] = String(payload.donHang || '').trim();
+    if (payload.ghiChu !== undefined) row[18] = String(payload.ghiChu || '').trim();
+    row[22] = formatNow_();
+
+    targetSheet.getRange(targetRowNum, 1, 1, MASTER_HEADERS.length).setValues([row]);
+    ghiNhatKy_('DAI_SU', 'CAP_NHAT_MAY', 0, 1, 'THÀNH CÔNG', amb.code + ' cập nhật máy cho ' + row[3]);
+    return { ok: true, message: 'Đã lưu cập nhật danh sách máy lắp đặt vào Google Sheet!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Tự động đối chiếu danh sách 5 máy + máy ghi danh (kiểm tra trùng SĐT khách hàng trên toàn Sheet) + đối chiếu kết quả thi 3 Level. */
+function handleAmbassadorAutoVerify_(payload) {
+  const login = handleLookupAmbassadorByPhone_(payload.phone);
+  if (!login.found || !login.ambassador) return { ok: false, message: 'Phiên Đại Sứ không hợp lệ.' };
+  const keyClean = String(payload.recordKey || '').trim();
+  if (!keyClean) return { ok: false, message: 'Thiếu mã hồ sơ cần đối chiếu.' };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const shards = getAllMasterShardSheets_(ss);
+  let targetSheet = null, targetRowNum = -1, targetRow = null;
+  const phoneUsageMap = {}; // customerPhone -> [{ name, rowNum }]
+
+  shards.forEach(function (sh) {
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return;
+    const rows = sh.getRange(2, 1, lastRow - 1, MASTER_HEADERS.length).getDisplayValues();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const rk = String(r[19] || '').trim();
+      if (rk === keyClean) {
+        targetSheet = sh;
+        targetRowNum = i + 2;
+        targetRow = r;
+      } else {
+        const textOther = String(r[11] || '') + ' ' + String(r[12] || '');
+        const matches = textOther.match(/0\d{9,10}/g) || [];
+        matches.forEach(function (ph) {
+          if (!phoneUsageMap[ph]) phoneUsageMap[ph] = [];
+          phoneUsageMap[ph].push(String(r[3] || '').trim() + ' (Dòng ' + (i + 2) + ')');
+        });
+      }
+    }
+  });
+  if (!targetRow) return { ok: false, message: 'Không tìm thấy hồ sơ học viên.' };
+
+  const namMayText = payload.namMaySuGia !== undefined ? String(payload.namMaySuGia || '') : String(targetRow[11] || '');
+  const mayGhiDanhText = payload.mayGhiDanh !== undefined ? String(payload.mayGhiDanh || '') : String(targetRow[12] || '');
+
+  const extractPhones = function (txt) {
+    const raw = String(txt || '').match(/(?:\+?84|0)\d{8,10}/g) || [];
+    return raw.map(function (p) { return normalizePhone_(p); }).filter(function (p) { return /^0\d{9,10}$/.test(p); });
+  };
+
+  const phones5 = extractPhones(namMayText);
+  const uniquePhones5 = [];
+  const dupInside = [];
+  const dupAcross = [];
+  phones5.forEach(function (p) {
+    if (uniquePhones5.indexOf(p) === -1) uniquePhones5.push(p);
+    else dupInside.push(p);
+    if (phoneUsageMap[p]) dupAcross.push(p + ' (đã có ở: ' + phoneUsageMap[p].slice(0, 2).join(', ') + ')');
+  });
+
+  const phonesGhiDanh = extractPhones(mayGhiDanhText);
+  phonesGhiDanh.forEach(function (p) {
+    if (phoneUsageMap[p]) dupAcross.push(p + ' [Máy ghi danh trùng: ' + phoneUsageMap[p].slice(0, 2).join(', ') + ']');
+  });
+
+  // Đối chiếu lại kết quả thi 3 Level mới nhất
+  const examRes = checkLearnerExamProgress_(targetRow[6], targetRow[7], targetRow[2], targetRow[3], null, true);
+  if (targetSheet && targetRowNum >= 2 && examRes && examRes.ok) {
+    targetSheet.getRange(targetRowNum, 24, 1, 2).setValues([[examRes.statusLabel, examRes.summaryText]]);
+  }
+
+  const enough5 = uniquePhones5.length >= 5;
+  const hasGhiDanh = phonesGhiDanh.length >= 1 || mayGhiDanhText.trim().length >= 10;
+  const pass3L = examRes && examRes.statusLabel === 'ĐẠT ĐỦ 3 LEVEL (L1-L2-L3)';
+
+  return {
+    ok: true,
+    verify: {
+      machine5Count: uniquePhones5.length,
+      machine5Phones: uniquePhones5,
+      enough5: enough5,
+      hasGhiDanh: hasGhiDanh,
+      ghiDanhPhones: phonesGhiDanh,
+      dupInside: dupInside,
+      dupAcross: dupAcross,
+      examStatus: examRes ? examRes.statusLabel : targetRow[23],
+      examSummary: examRes ? examRes.summaryText : targetRow[24],
+      pass3L: pass3L,
+      suggestedStatus: (enough5 && hasGhiDanh && !dupAcross.length) ? 'ĐỦ ĐK MÁY' : (hasGhiDanh ? 'Chưa đủ máy' : 'Đơn chưa lắp'),
+      readyToApprove: Boolean(pass3L && hasGhiDanh && !dupAcross.length)
+    }
+  };
 }
 
 /* ==================== CHUẨN HÓA TEAM ĐẠI SỨ & CHỐNG ĐƠ SHEET ==================== */

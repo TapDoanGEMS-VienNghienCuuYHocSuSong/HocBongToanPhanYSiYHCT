@@ -243,21 +243,24 @@
   <!-- Input ẩn để Đại Sứ tải ảnh bổ sung đổi áo GEMS cho học viên chưa có ảnh -->
   <input type="file" id="hiddenAvatarUpload" accept="image/*" class="hidden" onchange="handleAmbassadorUploadAvatar(event)" />
 
-  <!-- Modal Xem Chi Tiết Hồ Sơ Để Đối Chiếu & Duyệt -->
-  <div id="detailModal" class="fixed inset-0 z-[175] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-4xl w-full my-auto shadow-2xl border-2 border-sky-200 overflow-hidden">
-      <div class="ocean-header text-white px-6 py-4 relative flex items-center justify-between gap-3">
-        <div>
-          <div id="detailModalBadges" class="flex flex-wrap items-center gap-2 mb-1"></div>
-          <h3 id="detailModalTitle" class="text-lg md:text-2xl font-extrabold uppercase tracking-wide">Chi Tiết Hồ Sơ Học Viên</h3>
+  <!-- Modal Xem Chi Tiết Hồ Sơ Để Đối Chiếu & Duyệt (Chữ to gấp 3 · Chia tab chuyên nghiệp) -->
+  <div id="detailModal" class="fixed inset-0 z-[175] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-6xl w-[98vw] my-auto shadow-2xl border-2 border-sky-300 overflow-hidden">
+      <div class="ocean-header text-white px-6 md:px-8 py-5 relative flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div id="detailModalBadges" class="flex flex-wrap items-center gap-2.5 mb-2"></div>
+          <h3 id="detailModalTitle" class="text-2xl md:text-4xl font-extrabold uppercase tracking-wide truncate">Chi Tiết Hồ Sơ Học Viên</h3>
         </div>
         <button type="button" onclick="closeDetailModal()" aria-label="Đóng"
-          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/35 text-white font-extrabold flex items-center justify-center cursor-pointer shrink-0">✕</button>
+          class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/35 text-white text-xl font-extrabold flex items-center justify-center cursor-pointer shrink-0">✕</button>
       </div>
 
-      <div id="detailModalBody" class="p-5 md:p-7 max-h-[72vh] overflow-y-auto space-y-5 bg-slate-50/70"></div>
+      <!-- Thanh Tab chuyển nhanh từng nhóm thông tin chi tiết -->
+      <div id="detailModalTabs" class="px-5 md:px-8 py-3 bg-sky-50 border-b border-sky-200 flex flex-wrap gap-2"></div>
 
-      <div id="detailModalActions" class="px-5 md:px-7 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5"></div>
+      <div id="detailModalBody" class="p-5 md:p-8 max-h-[68vh] overflow-y-auto space-y-6 bg-slate-50/70"></div>
+
+      <div id="detailModalActions" class="px-5 md:px-8 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3"></div>
     </div>
   </div>
 
@@ -530,18 +533,22 @@
         const crUrl = getCloudRunUrl();
         const asUrl = getAppsScriptUrl();
 
-        if (crUrl && ambToken) {
+        // Ưu tiên đọc trực tiếp từ Apps Script để lấy ĐẦY ĐỦ 100% các cột trong Google Sheet (ngày sinh, địa chỉ, 5 máy, máy ghi danh, đơn hàng, ghi chú...)
+        if (asUrl) {
+          try {
+            const r = await fetch(asUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'ambassadorGetLearners', phone: currentAmb.phone, scope, cohort })
+            });
+            if (r.ok) data = await r.json();
+          } catch (_) {}
+        }
+        if ((!data || !data.ok) && crUrl && ambToken) {
           const qs = new URLSearchParams({ scope, cohort, _t: String(Date.now()) });
           const r = await fetch(`${crUrl}/api/ambassador/learners?${qs.toString()}`, {
             headers: { Authorization: `Bearer ${ambToken}` },
             cache: 'no-store'
-          });
-          data = await r.json();
-        } else if (asUrl) {
-          const r = await fetch(asUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'ambassadorGetLearners', phone: currentAmb.phone, scope, cohort })
           });
           data = await r.json();
         }
@@ -809,103 +816,434 @@
       btns.innerHTML = html.join('');
     }
 
-    function openDetailModal(learnerIdx) {
+    let activeDetailIdx = -1;
+    let activeDetailTab = 'personal';
+    let lastAutoVerifyResult = null;
+
+    /** Tách chuỗi danh sách máy (ngăn bằng dấu phẩy / xuống dòng / chấm phẩy) thành từng mục có Tên KH, SĐT, Địa chỉ rõ ràng. */
+    function parseMachineEntries(rawText) {
+      const s = String(rawText || '').trim();
+      if (!s) return [];
+      // Tách theo xuống dòng hoặc dấu phẩy theo sau là chữ cái/số thứ tự mới (giữ nguyên dấu phẩy nội bộ địa chỉ nếu không có SĐT trước đó)
+      let chunks = [];
+      if (s.includes('\n')) {
+        chunks = s.split(/\r?\n+/).map(x => x.trim()).filter(Boolean);
+      } else {
+        // Nếu chuỗi có nhiều SĐT trên 1 dòng ngăn bằng dấu phẩy -> tách thông minh theo ranh giới mỗi khách hàng
+        const parts = s.split(/\s*[;,]\s*/).map(x => x.trim()).filter(Boolean);
+        let cur = '';
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          const pHasPhone = /(?:\+?84|0)\d{8,10}/.test(p);
+          const curHasPhone = /(?:\+?84|0)\d{8,10}/.test(cur);
+          if (!cur) {
+            cur = p;
+          } else if (curHasPhone && pHasPhone) {
+            chunks.push(cur);
+            cur = p;
+          } else if (curHasPhone && !pHasPhone && p.length > 22 && /^[A-ZÀ-Ỹ\s]{5,}/.test(p)) {
+            chunks.push(cur);
+            cur = p;
+          } else {
+            cur += ', ' + p;
+          }
+        }
+        if (cur) chunks.push(cur);
+      }
+
+      return chunks.map((line, i) => {
+        const cleanLine = line.replace(/^\s*(?:máy\s*)?\d+[\.\)\-:\s]+/i, '').trim();
+        const phoneMatch = cleanLine.match(/(?:\+?84|0)\d[\d\.\-\s]{7,12}\d/);
+        let phone = '';
+        let name = '';
+        let address = '';
+        if (phoneMatch) {
+          phone = phoneMatch[0].replace(/\D/g, '');
+          if (phone.startsWith('84') && phone.length >= 10) phone = '0' + phone.slice(2);
+          const idx = cleanLine.indexOf(phoneMatch[0]);
+          name = cleanLine.slice(0, idx).replace(/[\-–—:,]+$/g, '').trim();
+          address = cleanLine.slice(idx + phoneMatch[0].length).replace(/^[\-–—:,]+/g, '').trim();
+        } else {
+          const segs = cleanLine.split(/\s*[\-–—]\s*/);
+          name = segs[0] || cleanLine;
+          address = segs.slice(1).join(' - ');
+        }
+        const phoneValid = /^0\d{9,10}$/.test(phone);
+        return { index: i + 1, raw: cleanLine, name: name || 'Chưa rõ tên KH', phone, phoneValid, address };
+      });
+    }
+
+    function openDetailModal(learnerIdx, initialTab) {
       const l = allLearners[learnerIdx];
+      if (!l) return;
+      activeDetailIdx = learnerIdx;
+      activeDetailTab = initialTab || 'personal';
+      lastAutoVerifyResult = null;
+      renderDetailModalContent();
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function switchDetailTab(tabKey) {
+      activeDetailTab = tabKey;
+      renderDetailModalContent();
+    }
+
+    function renderDetailModalContent() {
+      const l = allLearners[activeDetailIdx];
       if (!l) return;
       const f = getLearnerFlags(l);
       const avatarSrc = f.hasAvatar ? toDriveDirectImage(l.avatarGemsDataUrl) : '';
+      const machines5 = parseMachineEntries(l.namMaySuGia);
+      const machinesGhiDanh = parseMachineEntries(l.mayGhiDanh);
 
       document.getElementById('detailModalBadges').innerHTML = `
-        <span class="px-3 py-0.5 rounded-full bg-white/20 text-white text-xs font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
-        <span class="px-3 py-0.5 rounded-full ${f.isApproved ? 'bg-emerald-500' : (f.isNeedFix ? 'bg-amber-500' : 'bg-sky-400/40')} text-white text-xs font-extrabold">
-          ${f.isApproved ? 'ĐẠT HỌC BỔNG' : (f.isNeedFix ? 'CẦN BỔ SUNG' : 'CHỜ ĐẠI SỨ DUYỆT')}
+        <span class="px-4 py-1 rounded-full bg-white/25 text-white text-sm md:text-base font-extrabold">${escapeHtml(l.khoaHoc || 'K04')}</span>
+        <span class="px-4 py-1 rounded-full ${f.isApproved ? 'bg-emerald-500' : (f.isNeedFix ? 'bg-amber-500' : 'bg-sky-400/50')} text-white text-sm md:text-base font-extrabold">
+          ${f.isApproved ? '✓ ĐẠT HỌC BỔNG' : (f.isNeedFix ? '⚠ CẦN BỔ SUNG' : 'CHỜ ĐẠI SỨ DUYỆT')}
         </span>
+        <span class="px-4 py-1 rounded-full bg-white/20 text-white text-sm md:text-base font-bold">${escapeHtml(l.maGems || 'Chưa có mã GEMS')}</span>
       `;
       document.getElementById('detailModalTitle').textContent = l.hoTen || 'Chi Tiết Hồ Sơ Học Viên';
 
-      const infoRow = (label, val) => `
-        <div class="flex flex-col sm:flex-row sm:items-start gap-1 py-2 border-b border-slate-100 last:border-b-0">
-          <div class="sm:w-44 shrink-0 text-xs font-bold text-slate-500">${label}</div>
-          <div class="text-sm font-semibold text-[#002D72] break-words flex-1">${val || '<span class="text-slate-400 font-normal">—</span>'}</div>
+      const tabs = [
+        { key: 'personal', label: '1. Cá nhân & Affiliate' },
+        { key: 'machines5', label: `2. Danh sách 5 Máy Sứ Giả (${machines5.length})` },
+        { key: 'machineReg', label: `3. Máy Ghi Danh & Cập Nhật (${machinesGhiDanh.length})` },
+        { key: 'verify', label: '4. Tự Động Đối Chiếu & 3 Level' }
+      ];
+      document.getElementById('detailModalTabs').innerHTML = tabs.map(t => {
+        const active = activeDetailTab === t.key;
+        return `<button type="button" onclick="switchDetailTab('${t.key}')"
+          class="px-5 py-2.5 rounded-2xl text-sm md:text-lg font-extrabold border-2 transition cursor-pointer ${active ? 'bg-[#0057B8] text-white border-[#0057B8] shadow' : 'bg-white text-[#004099] border-sky-200 hover:bg-sky-100'}">${t.label}</button>`;
+      }).join('');
+
+      const bigRow = (label, val) => `
+        <div class="flex flex-col md:flex-row md:items-start gap-1.5 py-3.5 border-b border-slate-200/80 last:border-b-0">
+          <div class="md:w-64 shrink-0 text-base md:text-xl font-bold text-slate-500">${label}</div>
+          <div class="text-xl md:text-2xl font-bold text-[#002D72] break-words flex-1 leading-snug">${val || '<span class="text-slate-400 font-normal italic">Chưa có thông tin</span>'}</div>
         </div>
       `;
 
-      document.getElementById('detailModalBody').innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <!-- Ảnh chân dung hồ sơ -->
-          <div class="bg-white rounded-2xl p-5 border border-sky-100 flex flex-col items-center text-center gap-3">
-            ${f.hasAvatar
-              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(l.hoTen)}" class="w-36 h-36 rounded-full object-cover border-4 border-amber-400 shadow-lg bg-white" />`
-              : `<div class="w-36 h-36 rounded-full bg-sky-50 border-4 border-sky-200 flex items-center justify-center text-sm font-extrabold text-[#0057B8]">Chưa có ảnh</div>`}
-            <div>
-              <div class="font-extrabold text-base text-[#002D72]">${escapeHtml(l.hoTen || '')}</div>
-              <div class="text-xs font-bold text-[#0057B8] mt-0.5">${escapeHtml(l.maGems || 'Chưa có mã GEMS')}</div>
+      const renderMachineCard = (m, prefix) => `
+        <div class="rounded-2xl bg-white border-2 ${m.phoneValid ? 'border-emerald-200' : 'border-amber-300'} p-5 shadow-sm flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3.5 py-1 rounded-full bg-[#0057B8] text-white text-sm md:text-base font-extrabold">${prefix} #${m.index}</span>
+            <label class="inline-flex items-center gap-2 text-sm md:text-base font-bold text-emerald-800 cursor-pointer select-none">
+              <input type="checkbox" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer" />
+              <span>Đã kiểm tra</span>
+            </label>
+          </div>
+          <div class="text-xl md:text-2xl font-extrabold text-[#002D72]">${escapeHtml(m.name)}</div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            ${m.phone
+              ? `<a href="tel:${escapeHtml(m.phone)}" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl ${m.phoneValid ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-800'} text-lg md:text-2xl font-black tracking-wide">${escapeHtml(m.phone)} ${m.phoneValid ? '✓' : '(Sai định dạng)'}</a>`
+              : `<span class="px-3.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-base font-bold">Chưa có SĐT</span>`}
+          </div>
+          <div class="text-lg md:text-xl font-semibold text-slate-700 leading-relaxed">
+            <span class="text-slate-500 font-bold">Địa chỉ:</span> ${escapeHtml(m.address || m.raw)}
+          </div>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (activeDetailTab === 'personal') {
+        bodyHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-3xl p-6 border-2 border-sky-100 flex flex-col items-center text-center gap-4">
+              ${f.hasAvatar
+                ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(l.hoTen)}" class="w-44 h-44 rounded-full object-cover border-4 border-amber-400 shadow-lg bg-white" />`
+                : `<div class="w-44 h-44 rounded-full bg-sky-50 border-4 border-sky-200 flex items-center justify-center text-lg font-extrabold text-[#0057B8]">Chưa có ảnh</div>`}
+              <div>
+                <div class="font-extrabold text-2xl text-[#002D72]">${escapeHtml(l.hoTen || '')}</div>
+                <div class="text-lg font-extrabold text-[#0057B8] mt-1 break-all">${escapeHtml(l.maGems || 'Chưa có mã GEMS')}</div>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2.5 w-full pt-1">
+                <button type="button" onclick="triggerUploadForLearner(${activeDetailIdx})"
+                  class="px-5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 text-[#004099] text-base font-extrabold cursor-pointer">
+                  ${f.hasAvatar ? 'Đổi ảnh hồ sơ' : 'Nộp ảnh hồ sơ'}
+                </button>
+                ${f.hasAvatar ? `
+                <a href="${escapeHtml(avatarSrc)}" download="AnhGoc_${escapeHtml(l.soDienThoai || 'HV')}.jpg" target="_blank" rel="noopener"
+                  class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-base font-bold">
+                  Tải ảnh gốc
+                </a>` : ''}
+              </div>
             </div>
-            <div class="flex flex-wrap justify-center gap-2 w-full pt-1">
-              <button type="button" onclick="triggerUploadForLearner(${learnerIdx})"
-                class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#004099] text-xs font-extrabold cursor-pointer">
-                ${f.hasAvatar ? 'Đổi ảnh hồ sơ' : 'Nộp ảnh hồ sơ'}
+
+            <div class="lg:col-span-2 bg-white rounded-3xl p-6 md:p-7 border-2 border-sky-100">
+              <h4 class="text-lg md:text-2xl font-extrabold uppercase tracking-wide text-[#0057B8] mb-3">Thông Tin Cá Nhân &amp; Affiliate</h4>
+              ${bigRow('Họ và tên khai sinh', escapeHtml(l.hoTen))}
+              ${bigRow('Mã số Sứ Giả GEMS', `<span class="text-[#0057B8] font-black">${escapeHtml(l.maGems)}</span>`)}
+              ${bigRow('Ngày tháng năm sinh', escapeHtml(l.ngaySinh))}
+              ${bigRow('Số điện thoại', l.soDienThoai ? `<a href="tel:${escapeHtml(l.soDienThoai)}" class="text-emerald-700 underline">${escapeHtml(l.soDienThoai)}</a>` : '')}
+              ${bigRow('Email', escapeHtml(l.email))}
+              ${bigRow('Địa chỉ', escapeHtml(l.diaChi))}
+              ${bigRow('Trình độ tốt nghiệp', escapeHtml(l.totNghiep))}
+              ${bigRow('Team Đại Sứ', escapeHtml(l.teamDaiSu))}
+              ${bigRow('Thời gian đăng ký', escapeHtml(l.timestamp))}
+            </div>
+          </div>
+        `;
+      } else if (activeDetailTab === 'machines5') {
+        bodyHtml = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h4 class="text-xl md:text-2xl font-extrabold text-[#0057B8]">
+                Chi tiết từng máy trong Danh sách 5 Máy Sứ Giả (${machines5.length} máy tìm thấy)
+              </h4>
+              <button type="button" onclick="switchDetailTab('verify'); runAutoVerifyForActiveLearner();"
+                class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0066CC] to-[#004499] text-white text-base md:text-lg font-extrabold shadow cursor-pointer">
+                ⚡ Tự động đối chiếu danh sách máy
               </button>
-              ${f.hasAvatar ? `
-              <a href="${escapeHtml(avatarSrc)}" download="AnhGoc_${escapeHtml(l.soDienThoai || 'HV')}.jpg" target="_blank" rel="noopener"
-                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-                Tải ảnh gốc
-              </a>` : ''}
+            </div>
+
+            ${machines5.length
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${machines5.map(m => renderMachineCard(m, 'MÁY SỨ GIẢ')).join('')}</div>`
+              : `<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-6 text-lg md:text-xl font-bold text-amber-900">Hồ sơ này chưa có dữ liệu 5 máy Sứ Giả trong Google Sheet. Đại Sứ có thể nhập bổ sung ngay bên dưới.</div>`}
+
+            <div class="bg-white rounded-3xl p-6 border-2 border-sky-200 space-y-3">
+              <label for="editNamMaySuGia" class="block text-lg md:text-xl font-extrabold text-[#004099]">
+                Cập nhật / Bổ sung Danh sách 5 máy đã lắp (mỗi máy cách nhau dấu phẩy hoặc xuống dòng):
+              </label>
+              <textarea id="editNamMaySuGia" rows="4"
+                class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-semibold leading-relaxed"
+                placeholder="VD: LÊ QUANG HÒA - 0944937888 - PHƯƠNG CHIỂU, TP. HƯNG YÊN">${escapeHtml(l.namMaySuGia || '')}</textarea>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <button type="button" onclick="saveAmbassadorMachineUpdates()"
+                  class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base md:text-lg font-extrabold shadow cursor-pointer">
+                  💾 Lưu cập nhật danh sách máy
+                </button>
+                <button type="button" onclick="runAutoVerifyForActiveLearner()"
+                  class="px-6 py-3 rounded-2xl bg-[#0057B8] hover:bg-[#003B8E] text-white text-base md:text-lg font-extrabold shadow cursor-pointer">
+                  ⚡ Tự động đối chiếu ngay
+                </button>
+              </div>
             </div>
           </div>
+        `;
+      } else if (activeDetailTab === 'machineReg') {
+        const ktOpts = ['Chờ kiểm tra', 'ĐỦ ĐK MÁY', 'OK', 'Đơn chưa lắp', 'Chưa đủ máy'];
+        const curKt = String(l.keToanXacNhan || '').trim();
+        bodyHtml = `
+          <div class="space-y-5">
+            <h4 class="text-xl md:text-2xl font-extrabold text-[#0057B8]">Máy Ghi Danh Nhận Học Bổng &amp; Trạng Thái Đơn Hàng</h4>
+            ${machinesGhiDanh.length
+              ? `<div class="grid grid-cols-1 gap-4">${machinesGhiDanh.map(m => renderMachineCard(m, 'MÁY GHI DANH')).join('')}</div>`
+              : `<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-6 text-lg md:text-xl font-bold text-amber-900">Chưa có thông tin Máy ghi danh nhận học bổng.</div>`}
 
-          <!-- Thông tin cá nhân & Affiliate -->
-          <div class="md:col-span-2 bg-white rounded-2xl p-5 border border-sky-100">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#0057B8] mb-2">1. Thông Tin Cá Nhân &amp; Affiliate</h4>
-            ${infoRow('Họ và tên khai sinh', escapeHtml(l.hoTen))}
-            ${infoRow('Mã số Sứ Giả GEMS', `<span class="text-[#0057B8] font-extrabold">${escapeHtml(l.maGems)}</span>`)}
-            ${infoRow('Ngày tháng năm sinh', escapeHtml(l.ngaySinh))}
-            ${infoRow('Số điện thoại', escapeHtml(l.soDienThoai))}
-            ${infoRow('Email', escapeHtml(l.email))}
-            ${infoRow('Địa chỉ', escapeHtml(l.diaChi))}
-            ${infoRow('Trình độ tốt nghiệp', escapeHtml(l.totNghiep))}
-            ${infoRow('Team Đại Sứ', escapeHtml(l.teamDaiSu))}
-            ${l.timestamp ? infoRow('Thời gian đăng ký', escapeHtml(l.timestamp)) : ''}
+            <div class="bg-white rounded-3xl p-6 border-2 border-sky-200 space-y-4">
+              <div>
+                <label for="editMayGhiDanh" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Máy ghi danh nhận học bổng (Họ tên KH + SĐT + Địa chỉ):</label>
+                <textarea id="editMayGhiDanh" rows="3" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-semibold">${escapeHtml(l.mayGhiDanh || '')}</textarea>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="editKeToanXacNhan" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Xác nhận số máy:</label>
+                  <select id="editKeToanXacNhan" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-bold">
+                    ${curKt && !ktOpts.includes(curKt) ? `<option value="${escapeHtml(curKt)}" selected>${escapeHtml(curKt)}</option>` : ''}
+                    ${ktOpts.map(o => `<option value="${o}" ${curKt === o ? 'selected' : ''}>${o}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="editDonHang" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Mã đơn hàng / Ghi chú đơn:</label>
+                  <input type="text" id="editDonHang" value="${escapeHtml(l.donHang || '')}" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-semibold" />
+                </div>
+              </div>
+              <div>
+                <label for="editGhiChu" class="block text-lg md:text-xl font-extrabold text-[#004099] mb-2">Ghi chú quản trị / Đại Sứ:</label>
+                <textarea id="editGhiChu" rows="2" class="w-full p-4 rounded-2xl gems-input text-lg md:text-xl font-semibold">${escapeHtml(l.ghiChu || '')}</textarea>
+              </div>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <button type="button" onclick="saveAmbassadorMachineUpdates()"
+                  class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base md:text-lg font-extrabold shadow cursor-pointer">
+                  💾 Lưu cập nhật vào Google Sheet
+                </button>
+                <button type="button" onclick="switchDetailTab('verify'); runAutoVerifyForActiveLearner();"
+                  class="px-6 py-3 rounded-2xl bg-[#0057B8] hover:bg-[#003B8E] text-white text-base md:text-lg font-extrabold shadow cursor-pointer">
+                  ⚡ Tự động đối chiếu toàn bộ
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        `;
+      } else {
+        const v = lastAutoVerifyResult;
+        bodyHtml = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-3xl p-6 border-2 border-sky-200 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h4 class="text-xl md:text-2xl font-extrabold text-[#0057B8]">Đối Chiếu Tự Động: Danh Sách Máy &amp; Kết Quả 3 Level</h4>
+                <p class="text-base md:text-lg text-slate-600 mt-1">Hệ thống tự đếm số máy hợp lệ, kiểm tra trùng SĐT khách hàng trên toàn danh sách và đối chiếu 3 Level mới nhất.</p>
+              </div>
+              <button type="button" id="btnRunAutoVerify" onclick="runAutoVerifyForActiveLearner()"
+                class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-lg md:text-xl font-extrabold shadow-lg cursor-pointer">
+                ⚡ Chạy Tự Động Đối Chiếu Ngay
+              </button>
+            </div>
 
-        <!-- Khối 2: Đối chiếu điều kiện Học Bổng -->
-        <div class="bg-white rounded-2xl p-5 border border-sky-100">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#0057B8] mb-2">2. Đối Chiếu Điều Kiện Xét Duyệt Học Bổng</h4>
-          ${infoRow('Kết quả thi 3 Level', `<span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${f.isPass3L ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(l.ketQua3Level || 'CHƯA CÓ KẾT QUẢ THI')}</span>`)}
-          ${l.chiTietDiem3Level ? infoRow('Chi tiết điểm / Số CN', escapeHtml(l.chiTietDiem3Level)) : ''}
-          ${infoRow('Máy ghi danh nhận HB', escapeHtml(l.mayGhiDanh))}
-          ${l.namMaySuGia ? infoRow('5 máy đủ ĐK Sứ Giả', escapeHtml(l.namMaySuGia)) : ''}
-          ${infoRow('Xác nhận Kế toán / ĐS', escapeHtml(l.keToanXacNhan))}
-          ${infoRow('Trạng thái Học Bổng', escapeHtml(l.datHocBong || 'Chờ xét duyệt'))}
-          ${infoRow('Cấp Thư Chúc Mừng', escapeHtml(l.capThuChucMung || 'Chưa cấp'))}
-          ${infoRow('Ghi chú quản trị', escapeHtml(l.ghiChu))}
-        </div>
-      `;
+            <div id="autoVerifyBox" class="${v ? '' : 'hidden'} rounded-3xl p-6 border-2 ${v && v.readyToApprove ? 'bg-emerald-50 border-emerald-400' : 'bg-amber-50 border-amber-300'} space-y-3">
+              ${v ? `
+                <div class="text-xl md:text-2xl font-black ${v.readyToApprove ? 'text-emerald-800' : 'text-amber-900'}">
+                  ${v.readyToApprove ? '✓ HỒ SƠ ĐỦ ĐIỀU KIỆN DUYỆT ĐẠT HỌC BỔNG!' : '⚠ CẦN KIỂM TRA THÊM TRƯỚC KHI DUYỆT'}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-base md:text-xl font-bold">
+                  <div class="bg-white rounded-2xl p-4 border">5 Máy Sứ Giả: <span class="${v.enough5 ? 'text-emerald-700' : 'text-amber-700'}">${v.machine5Count} SĐT hợp lệ</span></div>
+                  <div class="bg-white rounded-2xl p-4 border">Máy Ghi Danh: <span class="${v.hasGhiDanh ? 'text-emerald-700' : 'text-red-700'}">${v.hasGhiDanh ? 'Đã có ✓' : 'Chưa có ✕'}</span></div>
+                  <div class="bg-white rounded-2xl p-4 border">Thi 3 Level: <span class="${v.pass3L ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(v.examStatus)}</span></div>
+                </div>
+                ${v.dupInside && v.dupInside.length ? `<div class="text-base md:text-lg font-bold text-red-700">⚠ Trùng SĐT trong cùng hồ sơ: ${escapeHtml(v.dupInside.join(', '))}</div>` : ''}
+                ${v.dupAcross && v.dupAcross.length ? `<div class="text-base md:text-lg font-bold text-red-700">⚠ SĐT khách hàng đã xuất hiện ở hồ sơ khác: ${escapeHtml(v.dupAcross.join(' | '))}</div>` : `<div class="text-base md:text-lg font-bold text-emerald-700">✓ Không phát hiện trùng SĐT khách hàng với hồ sơ nào khác trên toàn bảng tính.</div>`}
+                <div class="text-base md:text-lg font-semibold text-slate-700">Đề xuất trạng thái máy: <strong>${escapeHtml(v.suggestedStatus)}</strong></div>
+              ` : ''}
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 md:p-7 border-2 border-sky-100">
+              <h4 class="text-lg md:text-2xl font-extrabold uppercase tracking-wide text-[#0057B8] mb-3">Tình Trạng Xét Duyệt Hiện Tại</h4>
+              ${bigRow('Kết quả thi 3 Level', `<span class="inline-block px-4 py-1.5 rounded-full text-lg font-extrabold ${f.isPass3L ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(l.ketQua3Level || 'CHƯA CÓ KẾT QUẢ THI')}</span>`)}
+              ${bigRow('Chi tiết điểm / Số CN', escapeHtml(l.chiTietDiem3Level))}
+              ${bigRow('Xác nhận Kế toán / ĐS', escapeHtml(l.keToanXacNhan))}
+              ${bigRow('Trạng thái Học Bổng', escapeHtml(l.datHocBong || 'Chờ xét duyệt'))}
+              ${bigRow('Cấp Thư Chúc Mừng', escapeHtml(l.capThuChucMung || 'Chưa cấp'))}
+              ${bigRow('Tuần check tri ân', escapeHtml(l.tuanCheckTriAn))}
+              ${bigRow('Đơn hàng', escapeHtml(l.donHang))}
+              ${bigRow('Ghi chú quản trị', escapeHtml(l.ghiChu))}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('detailModalBody').innerHTML = bodyHtml;
 
       document.getElementById('detailModalActions').innerHTML = `
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-3">
           ${!f.isApproved ? `
-          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${learnerIdx}, 'APPROVE')"
-            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${activeDetailIdx}, 'APPROVE')"
+            class="px-7 py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white text-base md:text-xl font-extrabold shadow-lg cursor-pointer">
             ✓ Duyệt Đạt Học Bổng
           </button>
-          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${learnerIdx}, 'NEED_FIX')"
-            class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+          <button type="button" onclick="closeDetailModal(); ambassadorApproveLearner(${activeDetailIdx}, 'NEED_FIX')"
+            class="px-6 py-3.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-base md:text-xl font-extrabold shadow cursor-pointer">
             Yêu cầu bổ sung hồ sơ
           </button>` : `
-          <button type="button" onclick="closeDetailModal(); openCertificatePreview(${learnerIdx})"
-            class="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-xs md:text-sm font-extrabold shadow cursor-pointer">
+          <button type="button" onclick="closeDetailModal(); openCertificatePreview(${activeDetailIdx})"
+            class="px-7 py-3.5 rounded-full bg-gradient-to-r from-[#0066CC] to-[#004499] hover:brightness-110 text-white text-base md:text-xl font-extrabold shadow-lg cursor-pointer">
             Xem &amp; Tải Thư Chúc Mừng
           </button>`}
         </div>
         <button type="button" onclick="closeDetailModal()"
-          class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold cursor-pointer">
+          class="px-7 py-3.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-base md:text-xl font-extrabold cursor-pointer">
           Đóng
         </button>
       `;
+    }
 
-      document.getElementById('detailModal').classList.remove('hidden');
+    async function saveAmbassadorMachineUpdates() {
+      const l = allLearners[activeDetailIdx];
+      if (!l || !currentAmb) return;
+      const apiUrl = getAppsScriptUrl();
+      if (!apiUrl) return showInfo('Thiếu cấu hình', 'Chưa cấu hình URL Apps Script.');
+
+      const payload = {
+        action: 'ambassadorUpdateMachines',
+        phone: currentAmb.phone,
+        recordKey: l.recordKey
+      };
+      const el5 = document.getElementById('editNamMaySuGia');
+      const elReg = document.getElementById('editMayGhiDanh');
+      const elKt = document.getElementById('editKeToanXacNhan');
+      const elDh = document.getElementById('editDonHang');
+      const elGc = document.getElementById('editGhiChu');
+      if (el5) payload.namMaySuGia = el5.value.trim();
+      if (elReg) payload.mayGhiDanh = elReg.value.trim();
+      if (elKt) payload.keToanXacNhan = elKt.value.trim();
+      if (elDh) payload.donHang = elDh.value.trim();
+      if (elGc) payload.ghiChu = elGc.value.trim();
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (payload.namMaySuGia !== undefined) l.namMaySuGia = payload.namMaySuGia;
+          if (payload.mayGhiDanh !== undefined) l.mayGhiDanh = payload.mayGhiDanh;
+          if (payload.keToanXacNhan !== undefined) l.keToanXacNhan = payload.keToanXacNhan;
+          if (payload.donHang !== undefined) l.donHang = payload.donHang;
+          if (payload.ghiChu !== undefined) l.ghiChu = payload.ghiChu;
+          renderLearnerGrid();
+          renderDetailModalContent();
+          showInfo('Đã lưu thành công', data.message || 'Đã cập nhật dữ liệu máy vào Google Sheet!');
+        } else {
+          showInfo('Không thể lưu', (data && data.message) || 'Vui lòng thử lại.');
+        }
+      } catch (err) {
+        showInfo('Lỗi kết nối', 'Không thể lưu lúc này. Vui lòng thử lại sau vài giây.');
+      }
+    }
+
+    async function runAutoVerifyForActiveLearner() {
+      const l = allLearners[activeDetailIdx];
+      if (!l || !currentAmb) return;
+      const el5 = document.getElementById('editNamMaySuGia');
+      const elReg = document.getElementById('editMayGhiDanh');
+      const curNamMay = el5 ? el5.value.trim() : (l.namMaySuGia || '');
+      const curMayReg = elReg ? elReg.value.trim() : (l.mayGhiDanh || '');
+      if (el5) l.namMaySuGia = curNamMay;
+      if (elReg) l.mayGhiDanh = curMayReg;
+
+      const btn = document.getElementById('btnRunAutoVerify');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang tự động đối chiếu...'; }
+
+      const apiUrl = getAppsScriptUrl();
+      try {
+        let verified = null;
+        if (apiUrl) {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'ambassadorAutoVerify',
+              phone: currentAmb.phone,
+              recordKey: l.recordKey,
+              namMaySuGia: curNamMay,
+              mayGhiDanh: curMayReg
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.verify) {
+            verified = data.verify;
+            l.ketQua3Level = verified.examStatus || l.ketQua3Level;
+            l.chiTietDiem3Level = verified.examSummary || l.chiTietDiem3Level;
+          }
+        }
+        // Fallback đối chiếu nhanh tại trình duyệt nếu Apps Script chưa kịp triển khai bản mới
+        if (!verified) {
+          const m5 = parseMachineEntries(curNamMay);
+          const mReg = parseMachineEntries(curMayReg);
+          const valid5 = [...new Set(m5.filter(x => x.phoneValid).map(x => x.phone))];
+          const pass3L = String(l.ketQua3Level || '').toUpperCase().includes('ĐỦ 3 LEVEL');
+          verified = {
+            machine5Count: valid5.length,
+            enough5: valid5.length >= 5,
+            hasGhiDanh: mReg.length > 0 || curMayReg.length >= 10,
+            dupInside: [],
+            dupAcross: [],
+            examStatus: l.ketQua3Level || 'CHƯA CÓ KẾT QUẢ THI',
+            examSummary: l.chiTietDiem3Level || '',
+            pass3L,
+            suggestedStatus: (valid5.length >= 5 && mReg.length > 0) ? 'ĐỦ ĐK MÁY' : (mReg.length > 0 ? 'Chưa đủ máy' : 'Đơn chưa lắp'),
+            readyToApprove: Boolean(pass3L && (mReg.length > 0 || curMayReg.length >= 10))
+          };
+        }
+        lastAutoVerifyResult = verified;
+        activeDetailTab = 'verify';
+        renderLearnerGrid();
+        renderDetailModalContent();
+      } catch (err) {
+        showInfo('Lỗi đối chiếu', 'Vui lòng thử lại sau vài giây.');
+      }
     }
 
     function closeDetailModal() {
